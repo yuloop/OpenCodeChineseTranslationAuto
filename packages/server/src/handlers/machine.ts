@@ -12,7 +12,8 @@ import { Link } from "@opencode/core/machine/link"
 import { Machines } from "@opencode/core/machine/machines"
 import { AbsolutePath } from "@opencode/core/schema"
 import { ConflictError, ForbiddenError, InvalidRequestError, MachineNotFoundError } from "@opencode/protocol/errors"
-import { isWebSocketUpgrade, type MachineAddPayload } from "@opencode/protocol/groups/machine"
+import { isWebSocketUpgrade } from "@opencode/protocol/groups/machine"
+import type { Machine } from "@opencode/schema/machine"
 import { Global } from "@opencode/util/global"
 import { Context, Effect, Latch, Option, Scope, Semaphore } from "effect"
 import { HttpMiddleware, type HttpServerRequest, HttpServerResponse } from "effect/http"
@@ -131,7 +132,7 @@ export interface Transport {
 export const carrier = (reader: Socket.Reader, transport: Transport): Link.Carrier => {
   const waiting: Array<Uint8Array | string> = []
   return {
-    describe: () => ({ kind: "websocket" }),
+    describe: () => ({ type: "websocket" }),
     send: (message) =>
       Effect.gen(function* () {
         const taken = Latch.makeUnsafe()
@@ -303,7 +304,7 @@ export const makeMachine = Effect.gen(function* () {
       yield* requireEnabled
       return { data: yield* machines.list() }
     }),
-    add: Effect.fn("MachineHandler.add")(function* (payload: MachineAddPayload) {
+    add: Effect.fn("MachineHandler.add")(function* (payload: Machine.AddPayload) {
       yield* requireEnabled
       const id = yield* machines.add(payload.name).pipe(
         Effect.catchTag("Machines.AlreadyExists", (error) => Effect.succeed(error.machine)),
