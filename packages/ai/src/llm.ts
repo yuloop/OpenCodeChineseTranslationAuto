@@ -52,7 +52,6 @@ export type PromptOrMessages =
 interface TextRequestFields<Model extends LanguageModel>
   extends BaseRequest<Model, NoInfer<LanguageModelProviderOptions<Model>>>,
     GenerationOptionsFields {
-  readonly id?: string
   readonly system?: string | SystemPart | ReadonlyArray<SystemPart>
   /**
    * Sent in array order. Pass `tool(...)` values or wire entries such as hosted provider tools. The same as a
@@ -62,7 +61,7 @@ interface TextRequestFields<Model extends LanguageModel>
   readonly toolChoice?: ToolChoice.Input
   readonly cache?: CachePolicy
   /** Stable cache affinity for protocols that support provider-managed prompt caching. */
-  readonly promptCacheKey?: string
+  readonly affinity?: string
   /** Emit a `raw` event with each provider frame before the events parsed from it. */
   readonly includeRaw?: boolean
 }
@@ -137,7 +136,7 @@ export type LLMLoopInput<Model extends LanguageModel = LanguageModel> = Omit<Tex
 /**
  * Stream model calls, running the model's tool calls between them, until a step has no client-executed tool calls,
  * hits the output token limit, or `until` returns `true`. Tool calls whose input is not valid JSON get an error result
- * so the model can retry. A forced `toolChoice` applies to the first step only. Each step's `step-start` and `step-finish` carry its step index and usage; one `finish` ends
+ * so the model can retry. A forced `toolChoice` applies to the first step only. Each step is wrapped in `step-start` and `step-finish`, which carry its step index and usage; one `finish` ends
  * the loop with the final step's reason and `message` and the usage summed across steps. With `schema`, the model ends
  * by calling the hidden answer tool, decoded into `object` on the `finish`.
  */
@@ -191,7 +190,8 @@ interface Step {
 
 /**
  * Stream one model call. Its `finish` is held back: `after` gets the completed step and streams what follows it.
- * With `index`, the step's `step-start` and `step-finish` carry it.
+ * With `index`, the step's events are wrapped in `step-start` and `step-finish` carrying it. `step-start` waits for
+ * the step's first event, so a call that fails before producing any has none.
  */
 const stepStream = (
   request: LLMRequest,
@@ -202,12 +202,8 @@ const stepStream = (
   Stream.suspend(() => {
     let state = ResponseFold.empty()
     let finish: Finish | undefined
+    let started = false
     return LLMClient.stream(request, options).pipe(
-      Stream.map((event) =>
-        index !== undefined && (event.type === "step-start" || event.type === "step-finish")
-          ? { ...event, index }
-          : event,
-      ),
       Stream.tap((event) =>
         Effect.sync(() => {
           state = ResponseFold.reduce(state, event)
@@ -215,11 +211,28 @@ const stepStream = (
         }),
       ),
       Stream.filter((event) => event.type !== "finish"),
+      Stream.mapArray((events) => {
+        if (index === undefined || started) return events
+        started = true
+        return [LLMEvent.stepStart({ index }), ...events]
+      }),
       Stream.mapError((error) => withPartial(error, ResponseFold.partial(state))),
       Stream.concat(
         Stream.suspend(() => {
           const response = ResponseFold.complete(state)
-          return response && finish ? after({ response, finish }) : Stream.empty
+          if (!response || !finish) return Stream.empty
+          const next = after({ response, finish })
+          if (index === undefined) return next
+          const stepFinish = LLMEvent.stepFinish({
+            ...ResponseFold.finish(finish),
+            index,
+            usage: finish.usage,
+            providerMetadata: finish.providerMetadata,
+          })
+          return Stream.concat(
+            Stream.fromIterable(started ? [stepFinish] : [LLMEvent.stepStart({ index }), stepFinish]),
+            next,
+          )
         }),
       ),
     )
@@ -307,7 +320,7 @@ const decodeObject = (output: Tool, response: LLMResponse) => {
   const invalid = (message: string, cause?: unknown) =>
     new AIError({ reason: new InvalidProviderOutputError({ message, cause }), partial: response })
   // A cut-off call arrives with truncated or empty input, so its decode error would hide the real cause.
-  if (response.finishReason.normalized === "length")
+  if (response.finish.reason === "length")
     return Effect.fail(invalid("output hit the token limit before the forced tool call completed"))
   if (call)
     return output
@@ -323,7 +336,6 @@ export const request = <const Model extends LanguageModel>(input: LLMRequestInpu
       reason: new InvalidRequestError({ message: "Pass exactly one of `prompt` or `messages`, not both or neither" }),
     })
   return {
-    id: input.id,
     model: input.model,
     system: SystemPart.content(input.system),
     messages: input.prompt === undefined ? (input.messages ?? []).map(Message.make) : [Message.user(input.prompt)],
@@ -331,12 +343,9 @@ export const request = <const Model extends LanguageModel>(input: LLMRequestInpu
     toolChoice: input.toolChoice ? ToolChoice.make(input.toolChoice) : undefined,
     ...mergeGeneration(input),
     providerOptions: input.providerOptions,
-    headers: input.headers,
-    fetch: input.fetch,
-    timeout: input.timeout,
     http: input.http,
     cache: input.cache,
-    promptCacheKey: input.promptCacheKey,
+    affinity: input.affinity,
     includeRaw: input.includeRaw,
   }
 }
