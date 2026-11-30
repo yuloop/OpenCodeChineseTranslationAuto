@@ -15482,6 +15482,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
           }
         },
         "description": "Spawn one non-interactive shell command for a location. Combined stdout/stderr is captured to a file pageable via output.",
@@ -19083,9 +19093,6 @@
                 "type": "boolean"
               },
               "console_watches": {
-                "type": "boolean"
-              },
-              "recommended_api": {
                 "type": "boolean"
               },
               "model_speeds": {
@@ -29042,7 +29049,7 @@
       },
       "Workspace.ID": {
         "type": "string",
-        "pattern": "^wrk"
+        "pattern": "^wrk_[A-Za-z0-9_-]+$"
       },
       "Worktree.CreateInput": {
         "type": "object",
