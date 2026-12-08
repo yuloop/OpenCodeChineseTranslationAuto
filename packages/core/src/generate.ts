@@ -4,8 +4,8 @@ import {
   ai,
   AI,
   AIError,
-  LLMClient,
   Media,
+  Message,
   type VideoAspectRatio,
   type VideoModel,
   type VideoStatus,
@@ -20,9 +20,9 @@ import type {
 import { Money } from "@opencode/schema/money"
 import { SessionID } from "@opencode/schema/session-id"
 import { absurd, Context, Effect, Layer, Schema, Stream } from "effect"
-import { RequestExecutor } from "@opencode/ai/route"
+import { RequestExecutor } from "@opencode/ai/internal"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
-import { llmClient, requestExecutor } from "./effect/app-node-platform.js"
+import { aiClient, requestExecutor } from "./effect/app-node-platform.js"
 import { Integration } from "./integration.js"
 import { ModelResolver } from "./model-resolver.js"
 import { Model } from "./model.js"
@@ -134,15 +134,13 @@ export interface Interface {
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/Generate") {}
 
-// The media client is built here, on the shared request executor, so only Generate depends on it.
 export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
-    const llm = yield* LLMClient.Service
+    const llm = yield* AI.Service
     const resolver = yield* ModelResolver.Service
     const models = yield* Model.Service
     const executor = yield* RequestExecutor.Service
-    const media = yield* AI.Service
 
     const runText = Effect.fn("Generate.text")(function* (input: TextInput) {
       const resolved = yield* resolver
@@ -164,7 +162,7 @@ export const layer = Layer.effect(
           ModelRetry.retryOneShot,
           Effect.mapError((error) => providerError(resolved.ref, error)),
         )
-      return response.text
+      return Message.text(response.message)
     })
 
     // A ref no model of this type has: another type's model (422) or no model at all (404).
@@ -202,7 +200,7 @@ export const layer = Layer.effect(
           resolution: input.resolution,
         })
         .pipe(
-          Effect.provideService(AI.Service, media),
+          Effect.provideService(AI.Service, llm),
           ModelRetry.retryOneShot,
           Effect.mapError((error) => providerError(input.model, error)),
         )
@@ -217,13 +215,13 @@ export const layer = Layer.effect(
           Effect.mapError((error) => providerError(input.model, error)),
         ),
       )
-      const usage = response.usage?.type === "tokens" ? response.usage : undefined
+      const usage = response.usage
       return {
         images: outputs,
-        ...(usage?.input === undefined && usage?.output === undefined
+        ...(usage?.inputTokens === undefined && usage?.outputTokens === undefined
           ? {}
-          : { tokens: { input: usage.input, output: usage.output } }),
-        ...(response.providerMetadata ? { native: plainJson(response.providerMetadata) } : {}),
+          : { tokens: { input: usage.inputTokens, output: usage.outputTokens } }),
+        ...(response.native ? { native: plainJson(response.native) } : {}),
       } satisfies ImageResult
     })
 
@@ -243,18 +241,18 @@ export const layer = Layer.effect(
           questions: input.questions,
         })
         .pipe(
-          Effect.provideService(AI.Service, media),
+          Effect.provideService(AI.Service, llm),
           ModelRetry.retryOneShot,
           Effect.mapError((error) => providerError(input.model, error)),
         )
       const usage = response.usage
       return {
         answers: response.answers,
-        ...(usage?.cost === undefined ? {} : { cost: Money.USD.make(usage.cost) }),
+        ...(usage?.cost?.source === "provider" ? { cost: Money.USD.make(usage.cost.usd) } : {}),
         ...(usage?.inputTokens === undefined && usage?.outputTokens === undefined
           ? {}
           : { tokens: { input: usage.inputTokens, output: usage.outputTokens } }),
-        ...(response.providerMetadata ? { native: plainJson(response.providerMetadata) } : {}),
+        ...(response.native ? { native: plainJson(response.native) } : {}),
       } satisfies DecisionResult
     })
 
@@ -267,7 +265,7 @@ export const layer = Layer.effect(
         .pipe(Effect.mapError((error) => resolutionError(ref, "video", error)))
       if (!model) return yield* missing(ref, "video")
       return yield* run(model).pipe(
-        Effect.provideService(AI.Service, media),
+        Effect.provideService(AI.Service, llm),
         Effect.mapError((error) => providerError(ref, error)),
       )
     })
@@ -307,23 +305,14 @@ export const layer = Layer.effect(
       decisions: (input) => credentials(decisions(input)),
       video: {
         // Submitting is paid and not idempotent, so it is never retried.
-        start: (input) =>
-          credentials(
-            video(input.model, (model) =>
-              ai.video.start({
-                ...input,
-                model,
-                duration: input.duration === undefined ? undefined : (`${input.duration} seconds` as const),
-              }),
-            ),
-          ),
+        start: (input) => credentials(video(input.model, (model) => ai.video.start({ ...input, model }))),
         status: (model, id) => credentials(video(model, (resolved) => ai.video.status(resolved, id))),
         result: (model, id) => credentials(videoResult(model, id)),
         cancel: (model, id) => credentials(video(model, (resolved) => ai.video.cancel(resolved, id))),
       },
     })
   }),
-).pipe(Layer.provide(AI.layer))
+)
 
 // Provider metadata may hold undefined fields, which the JSON response schema rejects.
 function plainJson(value: Record<string, unknown>): Record<string, unknown> {
@@ -388,5 +377,5 @@ function providerError(ref: Model.Ref, error: AIError) {
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [ModelResolver.node, Model.node, llmClient, requestExecutor],
+  deps: [ModelResolver.node, Model.node, aiClient, requestExecutor],
 })
