@@ -1022,6 +1022,7 @@ export type IntegrationAttempt = {
   instructions: string
   mode: "auto" | "code"
   paste?: true
+  notice?: string
   time: { created: number; expires: number }
 }
 
@@ -1433,6 +1434,7 @@ export type GenerateImageResult = {
   cost?: MoneyUSD
   tokens?: GenerateUsage
   native?: GenerateNative
+  warnings?: Array<string>
 }
 
 export type SessionInboxUserPayload = {
@@ -3069,10 +3071,10 @@ export type ConfigEntry =
           home_memory?: boolean
           project_overlay?: boolean
           opencode_api?: boolean
-          mcp_skills?: boolean
           compaction_jobs?: boolean
           sqlite_fts?: boolean
           litellm?: boolean
+          go_notices?: boolean
           browser_stream_tunnel?: boolean
           identities?: boolean
           rich_media?: boolean
