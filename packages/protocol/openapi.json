@@ -21294,7 +21294,10 @@
               "litellm": {
                 "type": "boolean"
               },
-              "go_notices": {
+              "portkey": {
+                "type": "boolean"
+              },
+              "kong": {
                 "type": "boolean"
               },
               "browser_stream_tunnel": {
