@@ -314,9 +314,9 @@ export const layer = Layer.effect(
           credentials(
             video(model, (resolved) =>
               ai.video.status(resolved, id).pipe(
-                // An unreadable job state won't become readable on the next poll.
+                // A read the provider refuses fails the same way on the next poll; a timed-out one may not.
                 Effect.catchIf(
-                  (error) => error.reason._tag === "InvalidOutput" && !error.isRetryable,
+                  (error) => !error.isRetryable && error.reason._tag !== "Timeout",
                   (error) => Effect.succeed<VideoStatus>({ status: "failed", error }),
                 ),
               ),
@@ -371,9 +371,8 @@ const providerFailure = {
   Network: "provider",
   InvalidOutput: "provider",
   Timeout: "provider",
-  // `runText` calls `generate`, not `ai.text` or `ai.object`, so it never sees these.
+  // `runText` calls `generate`, not `ai.text`, so it never sees these.
   Incomplete: "provider",
-  StructuredOutput: "provider",
   JobIncomplete: "provider",
 } satisfies Record<
   Exclude<AIError["reason"]["_tag"], "Unsupported" | "ProviderConfiguration">,

@@ -16,7 +16,6 @@ import {
 import { ChatCompletions, Messages } from "@opencode/ai/apis"
 import { openai } from "@opencode/ai/providers/openai"
 import { TestLLM, compileRequest } from "@opencode/ai/testing"
-import { RequestExecutor } from "@opencode/ai/internal"
 import type { SessionHooks } from "@opencode/plugin/effect/session"
 import { Database } from "@opencode/core/database/database"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
@@ -102,14 +101,16 @@ import { and, asc, desc, eq, sql } from "drizzle-orm"
 import { TestDatabase } from "./lib/database"
 import { testEffect } from "./lib/effect"
 import { promptLocationNode } from "./fixture/prompt-location"
+import { httpFailure } from "./fixture/provider-failure"
 import { LocationServiceMap } from "@opencode/core/location-service-map"
 import { Expected } from "./lib/session-message"
 import { permissionLayer } from "./lib/permission"
 import { agentHost, modelHost, host, noProviders } from "./plugin/host"
+import { CodeModeCatalog } from "@opencode/core/codemode/catalog"
 import { CodeModeInstructions } from "@opencode/core/codemode/instructions"
 import { languageModel } from "../../ai/test/lib/model"
 
-const emptyCodeMode = `${CodeModeInstructions.render({ total: 0, namespaces: [] })}\n\n`
+const emptyCodeMode = `${CodeModeInstructions.render(CodeModeCatalog.build({ tools: [] }))}\n\n`
 type ToolBarrier = {
   readonly count: number
   readonly started: Deferred.Deferred<void>
@@ -2830,18 +2831,15 @@ describe("SessionRunnerLLM", () => {
     const catalogOf = (request: LLMRequest | undefined) =>
       request?.system.map((part) => part.text).find((text) => text.includes("# Code Mode")) ?? ""
     const updates = (request: LLMRequest | undefined) =>
-      request ? systemTexts(request).filter((text) => text.startsWith("The Code Mode tool catalog has changed")) : []
-    const signature = (name: string, index: number) =>
-      `  - tools.${name}.${name}_${index}({\n  id: string,\n}): Promise<string> // ${name} tool ${index}`
-
+      request ? systemTexts(request).filter((text) => text.startsWith("Code Mode catalog updated")) : []
     yield* register("alpha", 12)
     yield* s.runPrompt("First")
-    expect(catalogOf(s.requests.at(-1))).toContain("- alpha (12 tools, none shown)")
+    expect(catalogOf(s.requests.at(-1))).toContain("\n- alpha\n")
 
     const beta = yield* register("beta", 1)
     yield* s.runPrompt("Second")
     expect(updates(s.requests.at(-1))).toEqual([
-      "The Code Mode tool catalog has changed.\n\nNew tools are available:\n- beta (1 tool, none shown)",
+      "Code Mode catalog updated.\n\nAdded or updated namespaces (replaces any earlier entry):\n- beta",
     ])
     // The next step rebuilds the same catalog and has nothing to say.
     yield* s.runPrompt("Again")
@@ -2850,21 +2848,20 @@ describe("SessionRunnerLLM", () => {
     yield* Scope.close(beta, Exit.void)
     yield* s.runPrompt("Third")
     expect(updates(s.requests.at(-1)).at(-1)).toBe(
-      "The Code Mode tool catalog has changed.\n\nThe following tool namespaces are no longer available and must not be used: `beta`.",
+      "Code Mode catalog updated.\n\nNamespaces no longer available (do not call): `beta`.",
     )
 
+    // A tool the catalog doesn't list changes nothing the model sees.
     yield* register("alpha", 1, 12)
     yield* s.runPrompt("Fourth")
-    expect(updates(s.requests.at(-1)).at(-1)).toBe(
-      `The Code Mode tool catalog has changed.\n\nNew tools are available in addition to those previously listed:\n${signature("alpha", 12)}`,
-    )
+    expect(updates(s.requests.at(-1))).toHaveLength(2)
 
     // Compaction restates the current catalog as the new baseline and has no update to send.
     yield* s.llm.push(TestLLM.text("## Objective\n- summary", "catalog-summary"))
     yield* s.session.compact({ sessionID })
     yield* s.resume
     const latest = yield* s.runPrompt("Fifth")
-    expect(catalogOf(s.requests.at(-1))).toContain("- alpha (13 tools, none shown)")
+    expect(catalogOf(s.requests.at(-1))).toContain("\n- alpha\n")
     expect(catalogOf(s.requests.at(-1))).not.toContain("- beta")
     expect(updates(s.requests.at(-1))).toEqual([])
 
@@ -2872,7 +2869,7 @@ describe("SessionRunnerLLM", () => {
     const forked = yield* s.session.fork({ sessionID, before: latest.id })
     yield* s.session.prompt({ sessionID: forked.id, text: "Forked", resume: false })
     yield* s.session.resume(forked.id)
-    expect(catalogOf(s.requests.at(-1))).toContain("- alpha (13 tools, none shown)")
+    expect(catalogOf(s.requests.at(-1))).toContain("\n- alpha\n")
     expect(updates(s.requests.at(-1))).toEqual([])
   })
 
@@ -7796,12 +7793,11 @@ describe("SessionRunnerLLM", () => {
       error: { type: "GoUsageLimitError", message: "Go usage limit exceeded" },
       metadata: { workspace: "wrk_go_limit", limitName: "5 hour" },
     })
-    const failure = RequestExecutor.httpFailure({
-      message: "Go usage limit exceeded",
-      url: "https://opencode.ai/inference/go/openai/v1/chat/completions",
+    const failure = yield* httpFailure({
+      baseURL: "https://opencode.ai/inference/go/openai/v1",
       status: 429,
-      responseHeaders: { "retry-after": "3600" },
-      responseBody: body,
+      headers: { "retry-after": "3600" },
+      body,
     })
     yield* s.llm.push(Stream.fail(failure))
 

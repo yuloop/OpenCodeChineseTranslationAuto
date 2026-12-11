@@ -30,7 +30,8 @@ for await (const event of ai.stream(ai.request(input))) {
 ```
 
 `ai` sends requests with `globalThis.fetch`. `AI.make` builds a client with its own `fetch` and client-wide
-`middleware`; timeouts and polling intervals are milliseconds:
+`middleware`; timeouts and polling intervals are milliseconds. `dispose()` (or `await using`) is only needed when the
+client owns a WebSocket pool (`webSocket: true`), and is harmless otherwise:
 
 ```ts
 import { AI } from "@opencode/ai"
@@ -43,7 +44,6 @@ const client = AI.make({
   },
 })
 await client.text({ model: provider.model("gpt-4o-mini"), prompt: "Hello", http: { timeout: 30_000 } })
-await client.dispose()
 ```
 
 The Effect API lives at `@opencode/ai/effect`. Its `ai` has the same namespaces and methods, returning `Effect` or
@@ -151,7 +151,7 @@ content filter blocked the response, and the provider's `raw` finish reason. A p
 as ordinary text; a model that just writes "I can't help with that" as its answer finishes with `stop`. To skip the events, `ai.collect` folds a
 stream from `stream` or `loop` into one result: the final step's `message`, `steps` (one `{ message, usage?, finish }` per call),
 `messages` (each step's assistant message and its tool results, ready to append to the next request), the total
-`usage`, `finish` (`{ reason, detail?, raw? }`), and `object` with `schema`.
+`usage`, and `finish` (`{ reason, detail?, raw? }`).
 
 ```ts
 const result = await ai.collect(ai.loop({ model, prompt: "Summarize package.json.", tools: [read_file] }))
@@ -191,7 +191,7 @@ A tool with `async: true` may answer after the model moves on. On OpenAI Respons
 const messages = [
   Message.user("Check the weather for Paris. Meanwhile, plan my day."),
   first.message, // calls get_weather
-  Message.tool({ id: call.id, name: call.name, result: "Started.", resultType: "text", running: true }),
+  Message.tool({ id: call.id, name: call.name, result: "Started.", running: true }),
 ]
 const second = await ai.generate({ model, tools: [get_weather], messages }) // the model keeps working
 messages.push(second.message, Message.tool({ id: call.id, name: call.name, result: "22°C and clear" }))
@@ -202,38 +202,13 @@ protocols and models send async tools as ordinary ones, and history folds each c
 result's place, so a model switch mid-session keeps the history valid. Anthropic's async tools aren't supported yet:
 Anthropic Messages folds them like any model without async tools, even when `capabilities.tools.async` is set.
 
-### Structured output
-
-Pass `schema` to `object`, `generate`, `stream` or `loop`. The model must answer through a hidden tool call, decoded
-into `object` (typed from an Effect Schema or a Standard Schema such as Zod, Valibot or ArkType, or an unvalidated
-`unknown` for a raw JSON Schema object). A Standard Schema must implement Standard JSON Schema, as tools need. In the
-returned
-`message` the hidden call becomes a text part holding the answer's JSON, as a native JSON mode would have written it,
-so the message can go straight into the history and later turns can refer to the answer:
-
-```ts
-const City = Schema.Struct({ city: Schema.String })
-const city = await ai.object({ model, prompt: "Pick a city.", schema: City }) // just the value
-const res = await ai.generate({ model, prompt: "Pick a city.", schema: City }) // also message, usage and finish
-res.object.city
-```
-
-`stream` puts `object` on its `finish` event; `loop` runs tools first and puts it on the loop's `finish`. Without
-`until`, a `loop` finish always has `object`; with `until`, `object` is optional, since `until` can end the loop before
-the model answers. When a
-`loop` step calls the hidden tool alongside other tools, those tools still run and the loop ends with that step's
-answer, without another model call. The hidden call then stays in `message` with a plain success result, so every call
-in the history has a result. A decode failure is an `AIError` whose `partial.text` holds the answer's JSON; in that case the
-step's other tools don't run.
-
 ### Outcomes
 
 - `generate`, `stream` and `loop` return how the model stopped as data, in `finish`. They fail with an `AIError`
-  only when the call itself failed, or when `schema` was set and no object came back.
-- `text`, `object` and media calls return a value only for a complete answer. `text` returns the answer for `stop`,
+  only when the call itself failed.
+- `text` and media calls return a value only for a complete answer. `text` returns the answer for `stop`,
   even when it's `""`; any other finish fails with an `Incomplete` reason, whose `finish` is the same `FinishDetails`,
-  and `error.partial` is what arrived (`{ text }`, the `PartialResponse` schema, which `AIError` encodes). `object`
-  also fails with `StructuredOutput` when the answer is missing or doesn't decode.
+  and `error.partial` is what arrived (`{ text }`, the `PartialResponse` schema, which `AIError` encodes).
 - Cancelling is separate: a Promise call rejects with `signal.reason`, and an Effect call is interrupted.
 
 ```ts
@@ -309,8 +284,7 @@ const answer = ai.generate({ model, prompt: "Hi" }).pipe(
 | `Network`               | The connection failed                                                                                                                                | `code`, such as `"ECONNRESET"`, `operation` |
 | `Unsupported`           | The model's route does not implement the operation; detected before any request                                                                      | `operation`                                 |
 | `ProviderConfiguration` | Provider settings are missing or conflict; thrown when the model is made                                                                             | `provider`                                  |
-| `Incomplete`            | `text`, `object` or a media call got no complete answer                                                                                              | `finish`                                    |
-| `StructuredOutput`      | A `schema` answer is `missing` or doesn't `decode`                                                                                                   | `problem`                                   |
+| `Incomplete`            | `text` or a media call got no complete answer                                                                                                        | `finish`                                    |
 | `JobIncomplete`         | `result` read a queued job that is still running, or was cancelled or expired                                                                        | `state`, `jobId`                            |
 
 `RateLimit`, `Provider`, `Timeout` (except a job's `poll` deadline) and `Network` failures that didn't deliver a write
@@ -545,36 +519,40 @@ Image generation, embeddings, and client-side E2EE are not implemented by this p
 Decision models answer typed questions about an input: a yes/no `predicate` (a probability), a `choice` from listed
 values, or a `score` on ordered levels, each with the probability of every option.
 
+<!-- example: media/decisions.effect#decisions -->
+
 ```ts
+import { NodeFileSystem } from "@effect/platform-node"
 import { Effect } from "effect"
-import { ai, AI, Media } from "@opencode/ai/effect"
+import { fileURLToPath } from "node:url"
+import { ai } from "@opencode/ai/effect"
 import { openai } from "@opencode/ai/providers"
 
-const program = ai.decision.generate({
-  model: openai().decision("gpt-6-luna"),
-  input: [
-    { type: "text", text: "I was charged twice. Please refund the duplicate payment." },
-    { type: "media", media: Media.url("https://example.com/receipt.png", { mediaType: "image/png" }) },
-  ],
-  questions: [
-    { name: "refund", type: "predicate", instructions: "Is the customer asking for a refund?" },
-    {
-      name: "department",
-      type: "choice",
-      instructions: "Which team should handle this?",
-      choices: [{ value: "billing", description: "Payments and refunds" }, { value: "technical" }],
-    },
-    {
-      name: "urgency",
-      type: "score",
-      instructions: "How urgent is this?",
-      levels: [{ label: "Can wait" }, { label: "Needs prompt attention" }, { label: "Blocking revenue" }],
-    },
-  ],
-})
-
-const response = await Effect.runPromise(program.pipe(Effect.provide(AI.layerFetch)))
-const [refund, department] = response.answers
+const program = Effect.gen(function* () {
+  const photo = yield* ai.file(fileURLToPath(new URL("../assets/photo.jpg", import.meta.url)))
+  return yield* ai.decision.generate({
+    model: openai().decision("gpt-6-luna"),
+    input: [
+      { type: "text", text: "I was charged twice for this order. Please refund the duplicate payment." },
+      { type: "media", media: photo },
+    ],
+    questions: [
+      { name: "refund", type: "predicate", instructions: "Is the customer asking for a refund?" },
+      {
+        name: "department",
+        type: "choice",
+        instructions: "Which team should handle this?",
+        choices: [{ value: "billing", description: "Payments and refunds" }, { value: "technical" }],
+      },
+      {
+        name: "urgency",
+        type: "score",
+        instructions: "How urgent is this?",
+        levels: [{ label: "Can wait" }, { label: "Needs prompt attention" }, { label: "Blocking revenue" }],
+      },
+    ],
+  })
+}).pipe(Effect.provide(NodeFileSystem.layer))
 ```
 
 `input` is a JSON object or an ordered list of `text`, `json` and `media` parts. Answers come back in question order.
@@ -617,17 +595,19 @@ DigitalOcean use System One (`/systemone`), and Cloudflare sends the System One 
 
 Embedding models turn each value into a vector, returned in value order.
 
+<!-- example: media/embeddings#embeddings -->
+
 ```ts
-import { ai } from "@opencode/ai"
+// `ai` is the default client from "@opencode/ai", or one from `AI.make()`.
 import { openai } from "@opencode/ai/providers"
 
 const response = await ai.embedding.generate({
   model: openai().embedding("text-embedding-3-small"),
   values: ["I was charged twice.", "How do I reset my password?"],
   dimensions: 256,
-  inputType: "document",
+  inputType: "document", // ignored by hosts without such a field, like OpenAI
 })
-const [charge, password] = response.embeddings
+const [charge, password] = response.embeddings // one vector per value, in order
 ```
 
 A string value is text; media values are an `Asset` (or bytes or a URL) for hosts that embed images or documents.
@@ -1063,9 +1043,10 @@ table before swapping only the `model`:
 | --------------------- | --- | ------------------ | ------------------- | -------------------- | ----------------------------------------- |
 | OpenAI                | ✓¹  | nearest size       | nearest size        | ✓                    | `size`, `outputFormat`, `mask`            |
 | Google (Gemini)       | 1   | ✓                  | ✓ (`0.5K` as `512`) | ✓ (no public URLs)   | `seed`                                    |
+| Google (Interactions) | 1   | ✓                  | ✓ (`0.5K` as `512`) | ✓ (no public URLs)   | `response_format`, `mask`, `thinking_level`, `previous_interaction_id` |
 | xAI                   | ✓   | ✓                  | `1k`/`2k`           | ✓                    | none                                      |
 | Meta                  | ✓   | ✓ (hint)           | ignored             | ✓                    | `size`, `outputFormat`                    |
-| Z.ai                  | ✗   | width × height     | width × height      | ✗                    | `size`                                    |
+| Z.ai                  | 1   | width × height     | width × height      | ✗                    | `size`                                    |
 | Alibaba               | ✓   | width × height     | width × height      | ✓                    | `size`, `seed`                            |
 | MiniMax               | ✓   | preset or w × h⁴   | preset or w × h⁴    | 1 (portrait subject) | `aspect_ratio`, `width`, `height`, `seed` |
 | Vercel AI Gateway     | ✓   | as OpenAI³         | as OpenAI³          | per model            | as OpenAI                                 |
@@ -1206,8 +1187,48 @@ future string values and arbitrary native Gemini `generationConfig` fields remai
 their mapped aliases, and `http.body` is the final deep overlay. The selected model ID is sent to Gemini
 `generateContent` without a local allowlist.
 
-Z.ai image models infer open Z.ai-native options from the selected model:
+### Google Interactions images
 
+Select `{ api: "google-interactions-images" }` on `google()` (or `googleVertex()` for Vertex AI's
+`/v1beta1/.../interactions` endpoint, or `@opencode/ai/providers/google/interactions-images`) to run Google image
+models on the Interactions API (`/v1beta/interactions`), including Interactions-only models such as
+`paper-volcano-eap` and GA models such as `gemini-nano-banana-3`:
+
+<!-- example: media/google-interactions-image#google-interactions-image -->
+```ts
+const model = google().image("gemini-nano-banana-3", { api: "google-interactions-images" })
+
+// Runs in background mode and polls automatically, so long 4K/8K or multi-layer generations never hit HTTP header timeouts.
+const first = await ai.image.generate(
+  {
+    model,
+    prompt: "A simple flat blue lighthouse centered on a plain white background.",
+    aspect: "1:1",
+    resolution: "1K",
+    native: {
+      response_format: { mime_type: "image/jpeg" },
+      generation_config: { thinking_level: "minimal" },
+    },
+  },
+  { poll: { interval: 5_000, timeout: 10 * 60_000 } },
+)
+
+// Chain a stateful follow-up edit without re-uploading the generated image.
+const edited = await ai.image.generate(
+  {
+    model,
+    prompt: "Add a bright yellow sun in the top right corner.",
+    aspect: "1:1",
+    resolution: "1K",
+    native: {
+      previous_interaction_id: String(first.native?.google?.interactionId),
+      response_format: { mime_type: "image/jpeg" },
+      generation_config: { thinking_level: "minimal" },
+    },
+  },
+  { poll: { interval: 5_000, timeout: 10 * 60_000 } },
+)
+const bytes = await ai.bytes(edited.images[0])
 ```ts
 import { zai } from "@opencode/ai/providers"
 
@@ -1296,8 +1317,9 @@ The hosted result is represented as a provider-executed tool call and a tool res
 calls as video: `start` submits it and returns `{ id }` at once, the provider's job ID as a string you can store and
 read back from another process, and `status`, `result` and `cancel` take the model and that `id`. `status` is one read;
 `result` fails with a `JobIncomplete` reason while the job is still running; `cancel` fails with an
-`Unsupported` reason when the provider has no cancel endpoint. No shipped image route is queued yet, so on
-every image model today all four fail with an `Unsupported` reason before sending anything.
+`Unsupported` reason when the provider has no cancel endpoint. Google Interactions images (`google().image(id, { api: "google-interactions-images" })`) is queued and supports all
+four job operations including `cancel`; inline and streamed image routes fail with an `Unsupported` reason before
+sending anything.
 
 ```ts
 const program = Effect.gen(function* () {
@@ -1596,10 +1618,10 @@ Everything below is exported from `@opencode/ai/effect` unless noted.
 
 - **`ai.request({...})`** — build a provider-neutral `LLMRequest`, a plain object. Accepts ergonomic inputs (`system: string`, `prompt: string`) and normalizes them into `system`, `messages` and `tools` arrays. Edit it with a spread, or pass the edited object back to `ai.request`.
 - **`ai.generate` / `ai.stream`** — run direct input or an `LLMRequest` through the `AI` service for one-import use.
-- **`ai.text` / `ai.object`** — run one model call and return only a complete answer: its text, or the value decoded from `schema`; see [Outcomes](#outcomes).
+- **`ai.text`** — run one model call from plain input (no `tools`, never a built `LLMRequest`; use `ai.generate`, `ai.stream` or `ai.loop` for built requests) and return only a complete text answer; see [Outcomes](#outcomes).
 - **`ai.loop`** — stream model calls, running `tool(...)` tools between them until the model stops calling tools.
-- **`ai.collect`** — fold a stream from `ai.stream` or `ai.loop` into its final result (`message`, `steps`, `messages`, `usage`, `finish`, and `object` with `schema`).
-- **`Message.user(...)` / `Message.assistant(...)` / `Message.tool(...)`** — message constructors from the canonical schema model.
+- **`ai.collect`** — fold a stream from `ai.stream` or `ai.loop` into its final result (`message`, `steps`, `messages`, `usage`, and `finish`).
+- **`Message.user(...)` / `Message.assistant(...)` / `Message.tool(...)`** — message constructors from the canonical schema model. `Message.tool(...)` takes one result or an array of results; string results default to text and other values to JSON unless `resultType` is set.
 - **`provider.model(id)`** — the one way to get a language model: from a provider (`openai(...)`, a package path's `model`, or your own `Provider.make(...)`). The model is a plain record; change it with a spread.
 - **`ToolCallPart.make(...)` / `ToolResultPart.make(...)` / `ToolDefinition.make(...)`** — tool-related constructors from the canonical schema model.
 - **`StreamEvent`** — the discriminated union of stream events; narrow with `event.type === "text-delta"` or a `switch` on `type`.
@@ -1611,7 +1633,7 @@ Everything below is exported from `@opencode/ai/effect` unless noted.
 - **`ai.decision.request` / `ai.decision.generate`** — typed predicate, choice, and score questions over text, JSON, and media input.
 - **`ai.embedding.request` / `ai.embedding.generate`** — one vector per text or media value, with optional `dimensions` and `inputType`.
 - **`AI`** — one Effect service for every operation: text as `stream`, `generate` and `compact`, and media grouped as `image`, `video`, `speech`, `transcription`, `decision` and `embedding`. `ai.*` from `@opencode/ai/effect` runs through it. `AI.layer` requires Effect's `HttpClient.HttpClient`; `AI.layerWith(http)` and `AI.layerFetch` provide `AI` and the client in one layer. `AI.layerMiddleware` and `AI.withMiddleware` hook HTTP for every call or for one Effect or Stream, and `AI.CurrentTls` carries a request's client certificate to the `HttpClient`.
-- **`@opencode/ai`** (Promise root) — a default `ai` with the text calls (`request`, `generate`, `text`, `object`, `stream`, `loop`, `collect`, `compact`, `canCompact`) at the top level plus `image`, `video`, `speech`, `transcription`, `decision` and `embedding` as Promise / `AsyncIterable` APIs, plus `file`, `write`, `bytes`, `base64`, `dataUrl`, `chunks`, and `materialize` for assets. `AI.make({ fetch?, middleware?, webSocket? })` builds a client with its own `fetch`, client-wide `middleware` and [WebSocket](#websocket-mode) pool. The same `ai` from `@opencode/ai/effect` returns `Effect` and `Stream`.
+- **`@opencode/ai`** (Promise root) — a default `ai` with the text calls (`request`, `generate`, `text`, `stream`, `loop`, `collect`, `compact`, `canCompact`) at the top level plus `image`, `video`, `speech`, `transcription`, `decision` and `embedding` as Promise / `AsyncIterable` APIs, plus `file`, `write`, `bytes`, `base64`, `dataUrl`, `chunks`, and `materialize` for assets. `AI.make({ fetch?, middleware?, webSocket? })` builds a client with its own `fetch`, client-wide `middleware` and [WebSocket](#websocket-mode) pool. The same `ai` from `@opencode/ai/effect` returns `Effect` and `Stream`.
 - **`@opencode/ai/experimental`** — APIs that may change without compatibility guarantees: `Extraction` and `Realtime`. See [Experimental](#experimental).
 
 ## Experimental
@@ -1660,16 +1682,30 @@ not supported yet.
 Use the deterministic test client from `@opencode/ai/testing` to script provider-neutral responses and inspect
 the requests sent by code under test:
 
+<!-- example: testing/test-llm.effect#test-llm -->
+
 ```ts
 import { Effect } from "effect"
+import { ai, Message } from "@opencode/ai/effect"
+import { openai } from "@opencode/ai/providers"
 import { TestLLM } from "@opencode/ai/testing"
 
-const programWithTestClient = Effect.gen(function* () {
+const model = openai().model("gpt-4.1-mini")
+
+// Code under test: it only needs `AI`.
+const greet = (name: string) =>
+  ai.generate({ model, prompt: `Greet ${name}.` }).pipe(Effect.map((response) => Message.text(response.message)))
+
+// A scripted `AI` for tests: queue responses, then inspect the requests the code sent.
+const greetings = Effect.gen(function* () {
   const test = yield* TestLLM.Test
-  yield* test.push(TestLLM.text("Hello from the test model", "text-1"))
-  const result = yield* program
-  console.log(yield* test.requests())
-  return result
+  yield* test.push(TestLLM.text("Hello, Ada!", "text-1"))
+  yield* test.always(TestLLM.textWithUsage("Hello again!", "text-2", 12)) // after the queue runs out
+
+  const first = yield* greet("Ada")
+  const second = yield* greet("Grace")
+  const requests = yield* test.requests()
+  return { first, second, prompts: requests.map((request) => Message.text(request.messages[0])) }
 }).pipe(Effect.provide(TestLLM.layer()))
 ```
 
@@ -1709,7 +1745,8 @@ return streams that fail or never finish after the given events.
 tests can assert the provider payload.
 
 To stub individual operations instead, `TestAI.layer` builds a full `AI` service from the parts you pass, text
-operations or members of any media group. Anything else fails with an "AI.<operation> is not implemented in this test"
+operations or members of any media group. A `stream` without a `generate` serves both, so `ai.text`,
+`ai.generate` and `ai.loop` all run on it. Anything else fails with an "AI.<operation> is not implemented in this test"
 defect when called:
 
 ```ts
@@ -1736,9 +1773,9 @@ Pass `webSocket: { session }` in a call's options. The client decides where sock
 ```ts
 import { AI, WebSocket } from "@opencode/ai"
 
-// 1. The client owns a pool, closed by dispose(). Sockets stay open until then,
+// 1. The client owns a pool, closed by `await using` or `dispose()`. Sockets stay open until then,
 //    so long-lived clients that see many sessions should use a pool (2) and close sessions
-const client = AI.make({ webSocket: true })
+await using client = AI.make({ webSocket: true })
 await client.generate({ model, messages }, { webSocket: { session: "chat-123" } })
 
 // 2. A pool you create, configure and close
@@ -1887,10 +1924,10 @@ const continued = Effect.gen(function* () {
 A compaction part has `provider` and exactly one representation: `encrypted` for Responses, or `text` for Anthropic. Responses also preserves the optional checkpoint `id`. These fields survive message serialization without becoming visible assistant text. Sending a checkpoint to another provider or an incompatible API fails rather than silently losing context.
 
 ```ts
-import { CompactionPart, ProviderID } from "@opencode/ai/effect"
+import { CompactionPart } from "@opencode/ai"
 
-CompactionPart.make({ provider: ProviderID.make("openai"), id: "cmp_123", encrypted: "..." })
-CompactionPart.make({ provider: ProviderID.make("anthropic"), text: "Summary of the conversation..." })
+CompactionPart.make({ provider: "openai", id: "cmp_123", encrypted: "..." })
+CompactionPart.make({ provider: "anthropic", text: "Summary of the conversation..." })
 ```
 
 For Anthropic, use:
@@ -2033,7 +2070,7 @@ const chat = deepseek({ apiKey }).model("deepseek-chat")
 const tuned = fireworks({ apiKey }).model("accounts/fireworks/models/my-model")
 ```
 
-`@opencode/ai/providers` exports one function per provider (`openai`, `anthropic`, `google`, `deepseek`, …) and `Provider`. Each provider's package path (`@opencode/ai/providers/openai`) also exports its `model(modelID, settings)`, `Settings`, option types and hosted tools. `openaiCompatible` configures generic endpoints with an explicit `baseURL`.
+`@opencode/ai/providers` exports one function per provider (`openai`, `anthropic`, `google`, `deepseek`, …). Import `Provider` from `@opencode/ai` (Promise) or `@opencode/ai/effect` (Effect). Each provider's package path (`@opencode/ai/providers/openai`) also exports its `model(modelID, settings)` (for language providers), `Settings`, option types and hosted tools. `openaiCompatible` configures generic endpoints with an explicit `baseURL`.
 
 ### Provider entrypoints
 
@@ -2108,7 +2145,7 @@ autocomplete, any string is accepted, and `provider.models` lists the bundled ID
 A second argument defines the model instead, and the bundled entry for the ID is not read: what the definition leaves
 out stays unknown, and nothing is merged in. `{ api }` alone is such a definition, so it builds the model as before.
 Connection settings (`apiKey`, `baseURL`, ...) are provider settings, not a definition, so they keep the bundled entry.
-Package paths (`@opencode/ai/providers/<P>`'s `model`) never read it: hosts that load them bring their own catalog.
+Package paths (`@opencode/ai/providers/<P>`'s `model`) never read it—hosts that load them bring their own catalog—except `@opencode/ai/providers/opencode`, whose `model(id, settings)` delegates to `opencode(settings).model(id)` so bundled OpenCode models still select their API and endpoint.
 
 ```ts
 import { opencode } from "@opencode/ai/providers"
@@ -2146,7 +2183,7 @@ ai.request({
 
 ## Providers and APIs
 
-`Provider.make({ id, baseURL, auth, metadataKey, apis })` from `@opencode/ai` (or `@opencode/ai/effect`, where `baseURL` may also be an `Effect`) builds a provider from plain data, with its APIs grouped by kind (`language`, `image`, `speech`, `transcription`, `video`, `embedding`, `decision`); the first API of each kind is that kind's default. `requireBaseURL: true` makes every model fail without a `baseURL` setting, and `name` is how such errors name the provider. `Provider.apiKey(env, { header, prefix, authToken })` is API key auth as data; with `authToken: true` a bearer `authToken` setting replaces the key. `@opencode/ai/apis` exports the built-in wire APIs by name: `ChatCompletions`, `Responses`, `Messages`, `Gemini`, `Interactions`, `Converse`, `CohereChat`, `MistralChat`, `OpenAIImages`, `OpenAIEmbeddings` and `SystemOne`. `Responses` is the provider-neutral Responses format; for OpenAI's own Responses API against another host, use `openai({ baseURL })`. `api.with({ baseURL, metadataKey, query, auth, options, compatibility, capabilities })` returns a copy with what one host changes. A provider's `apis` show each API's `name`, `kind` and `with`; how an API encodes requests and reaches its host is internal. Every model comes from a provider and is a plain record: its `kind` (`language`, `image`, …), `id`, `provider` and the `api` it is reached through. There is no other constructor; to change one, spread it (`{ ...model, options: { ...model.options, maxTokens: 512 } }`) or ask the provider again with a definition (`provider.model(id, { limits })`). Unsupported request shapes fail during protocol lowering.
+`Provider.make({ id, baseURL, auth, metadataKey, apis })` from `@opencode/ai` (or `@opencode/ai/effect`, where `baseURL` may also be an `Effect`) builds a provider from plain data, with its APIs grouped by kind (`language`, `image`, `speech`, `transcription`, `video`, `embedding`, `decision`); the first API of each kind is that kind's default. `requireBaseURL: true` makes every model fail without a `baseURL` setting, and `name` is how such errors name the provider. `Provider.apiKey(env, { header, prefix, authToken })` is API key auth as data; with `authToken: true` a bearer `authToken` setting replaces the key. `@opencode/ai/apis` exports the built-in wire APIs by name: `ChatCompletions`, `Responses`, `Messages`, `Gemini`, `Interactions`, `Converse`, `CohereChat`, `MistralChat`, `OpenAIImages`, `OpenAIEmbeddings` and `SystemOne`. `Responses` is the provider-neutral Responses format; for OpenAI's own Responses API against another host, use `openai({ baseURL })`. `api.with({ baseURL, metadataKey, query, auth, options, compatibility, capabilities })` returns a copy with what one host changes (`baseURL` is a plain string; for an `Effect` base URL, use `Api.with(api, { baseURL })` from `@opencode/ai/effect`). A provider's `apis` show each API's `name`, `kind` and `with`; how an API encodes requests and reaches its host is internal. Every model comes from a provider and is a plain record: its `kind` (`language`, `image`, …), `id`, `provider` and the `api` it is reached through. There is no other constructor; to change one, spread it (`{ ...model, options: { ...model.options, maxTokens: 512 } }`) or ask the provider again with a definition (`provider.model(id, { limits })`). Unsupported request shapes fail during protocol lowering.
 
 ```ts
 import { ai, Provider } from "@opencode/ai"
@@ -2166,7 +2203,9 @@ const text = await ai.text({ model: local({ apiKey: false }).model("llama-3.3-70
 package doesn't speak natively. A provider serves it like a built-in API, `with` included. `stream` gets the request
 already normalized: tool namespaces flattened (definitions, past calls and results, a forced choice), chronological
 system messages turned into `<system-update>` user text in place, tool updates folded into `request.tools`, and tool
-schemas as given. The model is `request.model`, and the context carries the request's `apiKey`.
+schemas as given. The model is `request.model`, and `context.apiKey` is the resolved API key (the request's `apiKey`,
+else the provider's key or environment variable; `undefined` for keyless or non-key auth such as AWS SigV4,
+OAuth/token flows, or `authToken`).
 
 From `@opencode/ai`, `stream` is an async generator of `StreamEvent`s ending in a `finish`. Its context also has a
 `fetch` that behaves like `fetch`, returning every response with failed statuses included, and a `signal` that aborts
@@ -2234,10 +2273,11 @@ asset.
 
 ## Effect
 
-This package is built on Effect. Public methods in `@opencode/ai/effect` return `Effect` or `Stream`; provide `AI.layerFetch` (or `AI.layerWith(http)`) for every modality, and build models with the providers from `@opencode/ai/providers`. The example at `example/tutorial.ts` is a runnable walkthrough.
+This package is built on Effect. Public methods in `@opencode/ai/effect` return `Effect` or `Stream`; provide `AI.layerFetch` (or `AI.layerWith(http)`) for every modality, and build models with the providers from `@opencode/ai/providers`. Runnable examples of every API, Promise and Effect side by side, are in [`examples/`](examples/README.md); `examples/tutorial.ts` is a longer walkthrough.
 
 ## See also
 
 - `AGENTS.md` — contributor guide: package principles, code style and tests
-- `example/tutorial.ts` — runnable end-to-end walkthrough (`bun example/tutorial.ts <example>`)
+- `examples/` — runnable examples of every API, run offline in `test/examples.test.ts`; blocks marked `<!-- example: ... -->` in this README come from their regions (`bun script/examples.ts readme`)
+- `examples/tutorial.ts` — runnable end-to-end walkthrough (`bun examples/tutorial.ts <example>`)
 - `test/provider/*.test.ts` — fixture-first protocol tests; `*.recorded.test.ts` files cover live cassettes
