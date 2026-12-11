@@ -2,7 +2,6 @@ import { resolve } from "../../route/credential.js"
 import { Effect, Schema } from "effect"
 import {
   AIError,
-  InvalidProviderOutputError,
   CompactionPart,
   CompactionResponse,
   type LLMRequest,
@@ -12,6 +11,7 @@ import {
   mergeJsonRecords,
 } from "../../schema/index.js"
 import { endpoint, type CompactOperation } from "../../route/client.js"
+import { Protocol } from "../../route/protocol.js"
 import { stripEffortUpdates } from "../../effort-updates.js"
 import { foldToolUpdates } from "../../tool-updates.js"
 import { Endpoint } from "../../route/endpoint.js"
@@ -21,6 +21,7 @@ import { OpenResponses } from "../open-responses.js"
 import { JsonObject, optionalArray, optionalNull, ProviderShared } from "../shared.js"
 import { OpenResponsesOptions } from "./open-responses-options.js"
 import { Media } from "../../media.js"
+import { reportedCode } from "../../utils/provider-codes.js"
 
 // /compact has a smaller wire contract than /responses; keep the request controls it accepts.
 const Body = Schema.Struct({
@@ -58,6 +59,7 @@ const MessageFields = {
   type: Schema.Literal("message"),
   id: Schema.optional(Schema.String),
   status: Schema.optional(Schema.String),
+  // Intentionally strict: do not loosen without asking the owner.
   phase: Schema.optional(OpenResponses.MessagePhase),
 }
 const Response = Schema.Struct({
@@ -99,7 +101,7 @@ export const make = (
     const native = yield* OpenResponses.lowerConversation(folded, adapter)
     const generation = OpenResponses.lowerGeneration(request)
     const tools = folded.tools.length === 0 ? undefined : yield* lowerTools(folded)
-    const body = yield* ProviderShared.validateWith(Schema.decodeUnknownEffect(Body))(
+    const decoded = yield* ProviderShared.validateWith(Schema.decodeUnknownEffect(Body))(
       mergeJsonRecords(
         {
           ...native,
@@ -114,6 +116,7 @@ export const make = (
         request.http?.body,
       ),
     )
+    const body = Protocol.withNative(api.protocol, request, decoded)
     const url = yield* Endpoint.render(endpoint(api), { request, body: native })
     url.pathname = `${url.pathname.replace(/\/$/, "")}/compact`
     const parts = yield* HttpTransport.jsonRequestParts({
@@ -124,7 +127,7 @@ export const make = (
       body,
       endpoint: Endpoint.path(url.toString()),
       auth: resolve(api.auth, request.model.auth, request.apiKey),
-      encodeBody: Schema.encodeSync(Schema.fromJsonString(Body)),
+      encodeBody: ProviderShared.encodeJson,
     })
     const post = yield* ProviderShared.jsonPostEffect({
       url: parts.url,
@@ -139,12 +142,13 @@ export const make = (
     const text = yield* RequestExecutor.responseText(response)
     const invalid = (message: string, cause?: unknown) =>
       new AIError({
-        reason: new InvalidProviderOutputError({
+        reason: new AIError.InvalidOutput({
           route: api.name,
           message,
           body: text,
           cause,
           http: RequestExecutor.responseHttp(response),
+          code: reportedCode(text, RequestExecutor.responseHttp(response)),
         }),
       })
     const result = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Response))(text).pipe(

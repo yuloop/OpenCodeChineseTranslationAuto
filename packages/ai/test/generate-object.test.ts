@@ -3,7 +3,7 @@ import { toStandardJsonSchema } from "@valibot/to-json-schema"
 import { Effect, Schema, Stream } from "effect"
 import * as v from "valibot"
 import { z } from "zod"
-import { ai, LanguageModel, StreamEvent, Message } from "../src/effect.js"
+import { ai, StreamEvent, Message } from "../src/effect.js"
 import * as OpenAIChat from "../src/protocols/openai-chat.js"
 import { Auth } from "../src/route/auth.js"
 import { compileRequest } from "../src/route/client.js"
@@ -15,6 +15,7 @@ import { it, testEffect } from "./lib/effect.js"
 import { dynamicResponse } from "./lib/http.js"
 import { finishChunk, toolCallChunk } from "./lib/openai-chunks.js"
 import { sseEvents } from "./lib/sse.js"
+import { languageModel } from "./lib/model.js"
 
 type OpenAIChatBody = {
   readonly tool_choice?: unknown
@@ -25,7 +26,7 @@ type OpenAIChatBody = {
   }>
 }
 
-const model = LanguageModel.make({
+const model = languageModel({
   id: "gpt-4o-mini",
   provider: "openai",
   api: OpenAIChat.api.with({ baseURL: "https://api.openai.test/v1/", auth: Auth.bearer("test") }),
@@ -276,7 +277,7 @@ describe("ai.generate with a Standard Schema", () => {
 
 describe("schema on ai.stream and ai.loop", () => {
   const City = Schema.Struct({ city: Schema.String })
-  const scripted = testEffect(TestLLM.testLayer())
+  const scripted = testEffect(TestLLM.layer())
   const echo = tool({
     name: "echo",
     description: "Echo a value.",
@@ -292,24 +293,24 @@ describe("schema on ai.stream and ai.loop", () => {
         {
           finish: { reason: "length" },
           events: [call({})],
-          details: { kind: "incomplete", finish: { reason: "length" } },
+          reason: { _tag: "Incomplete", finish: { reason: "length" } },
         },
         {
           finish: { reason: "content-filter", raw: "SAFETY" },
           events: [],
-          details: { kind: "incomplete", finish: { reason: "content-filter", raw: "SAFETY" } },
+          reason: { _tag: "Incomplete", finish: { reason: "content-filter", raw: "SAFETY" } },
         },
-        { finish: { reason: "stop" }, events: [], details: { kind: "structured-output", problem: "missing" } },
+        { finish: { reason: "stop" }, events: [], reason: { _tag: "StructuredOutput", problem: "missing" } },
         {
           finish: { reason: "tool-calls" },
           events: [call({ city: 1 })],
-          details: { kind: "structured-output", problem: "decode" },
+          reason: { _tag: "StructuredOutput", problem: "decode" },
         },
       ] as const
       for (const item of cases) {
         yield* client.push(TestLLM.complete(item.finish, ...item.events))
         const error = yield* ai.object({ model, prompt: "Pick a city.", schema: City }).pipe(Effect.flip)
-        expect(error.details).toMatchObject(item.details)
+        expect(error.reason).toMatchObject(item.reason)
         expect(error.isRetryable).toBe(false)
       }
     }),
@@ -412,7 +413,7 @@ describe("schema on ai.stream and ai.loop", () => {
       for (const finish of finishes) {
         yield* client.push(TestLLM.complete(finish, ...text("Hel")))
         const error = yield* ai.text({ model, prompt: "Say hello." }).pipe(Effect.flip)
-        expect(error.details).toEqual({ kind: "incomplete", finish, partial: error.partial })
+        expect(error.reason).toMatchObject({ _tag: "Incomplete", finish })
         expect(error.partial?.text).toBe("Hel")
         expect(error.isRetryable).toBe(false)
         if (finish.raw === "refusal") expect(error.message).toBe("The model refused")

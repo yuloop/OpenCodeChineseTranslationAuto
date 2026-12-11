@@ -1,5 +1,5 @@
 import { Effect, Layer, ManagedRuntime, Schema, Stream, Struct } from "effect"
-import { fetchLayer, layerWith, middleware, withMiddleware, type Services } from "./ai.js"
+import { layerFetch, layerMiddleware, layerWith, withMiddleware, type Services } from "./ai.js"
 import {
   Decision,
   type DecisionModel,
@@ -26,8 +26,7 @@ import { RequestExecutor } from "./route/executor.js"
 import { WebSocketPool } from "./route/transport/websocket-pool.js"
 import {
   AIError,
-  InvalidRequestError,
-  LanguageModel,
+  type LanguageModel,
   type TextResponse,
   type BaseRequest,
   type CompactionCheckpointResponse,
@@ -61,6 +60,7 @@ import {
 import { ToolFailure, build } from "./tool.js"
 import type {
   NoExecute,
+  PromiseToolExecute,
   ToolExecuteContext,
   ToolInput,
   ToolInputType,
@@ -312,8 +312,11 @@ const make = (options: ClientOptions = {}) => {
     return iterate(Text.loop(input, { ...options, http: undefined }), options)
   }
 
-  /** Read `events` from `stream` or `loop` to the end and fold them into the final result. */
-  const collect = <Event extends StreamEvent>(events: AsyncIterable<Event>, options?: RunOptions) =>
+  /**
+   * Read `events` from `stream` or `loop` to the end and fold them into the final result. It makes no request of its
+   * own: `events` already carries the middleware of the call that made it.
+   */
+  const collect = <Event extends StreamEvent>(events: AsyncIterable<Event>, options?: Omit<RunOptions, "middleware">) =>
     run(Text.collect(Stream.fromAsyncIterable(events, (error) => error)), options)
 
   function compact(
@@ -400,13 +403,8 @@ const make = (options: ClientOptions = {}) => {
       options?: PromiseOptions<StreamOptions>,
     ) => run(Text.text(input, { ...options, http: undefined }), options),
     /** Run one model call that must answer with `schema`, and return the decoded value. */
-    object: <
-      const Model extends LanguageModel,
-      S extends OutputSchema,
-      Tools extends RequestTools = RequestTools,
-      const Choice extends ToolChoice.Input = ToolChoice.Input,
-    >(
-      input: PromiseRequest<LLMRequestInput<Model, Tools, Choice>> & { readonly schema: S },
+    object: <const Model extends LanguageModel, S extends OutputSchema>(
+      input: PromiseRequest<TextInput<Model>> & { readonly schema: S },
       options?: PromiseOptions<StreamOptions>,
     ): Promise<OutputType<S>> => run(Text.object(input, { ...options, http: undefined }), options),
     stream,
@@ -537,7 +535,7 @@ export type Client = ReturnType<typeof make>
 export const AI = { make }
 
 const clientLayer = (options: ClientOptions) => {
-  const http = options.fetch === undefined ? fetchLayer : layerWith(RequestExecutor.fetchHttpWith(options.fetch))
+  const http = options.fetch === undefined ? layerFetch : layerWith(RequestExecutor.fetchHttpWith(options.fetch))
   const base =
     options.webSocket === undefined
       ? http
@@ -548,7 +546,7 @@ const clientLayer = (options: ClientOptions) => {
               : Layer.succeed(WebSocketPool.Service, WebSocketSource.source(options.webSocket)),
           ),
         )
-  return options.middleware === undefined ? base : middleware(fromFetch(options.middleware), base)
+  return options.middleware === undefined ? base : layerMiddleware(fromFetch(options.middleware), base)
 }
 
 const scoped = <Self extends Effect.Effect<unknown, unknown, unknown> | Stream.Stream<unknown, unknown, unknown>>(
@@ -557,9 +555,12 @@ const scoped = <Self extends Effect.Effect<unknown, unknown, unknown> | Stream.S
 ) => (middleware === undefined ? self : withMiddleware(fromFetch(middleware))(self))
 
 const fileError = (message: string, cause: unknown) =>
-  new AIError({ reason: new InvalidRequestError({ message, cause }) })
+  new AIError({ reason: new AIError.InvalidRequest({ message, cause }) })
 
-/** `tool` from `@opencode/ai/effect`, with an `execute` that returns a value or a Promise and throws to fail. */
+/**
+ * `tool` from `@opencode/ai/effect`, with an `execute` that returns a value or a Promise and throws to fail. The tool
+ * keeps that `execute`; the runtime calls it through an Effect.
+ */
 export const tool = <
   Input extends ToolInput = typeof Schema.Unknown,
   Success extends ToolOutputSchema = typeof Schema.Unknown,
@@ -574,7 +575,7 @@ export const tool = <
   >,
 ) => {
   const execute = config.execute
-  return build(
+  return build<Input, Success, Result, Name, PromiseToolExecute<Input, Success>>(
     config,
     execute &&
       ((input, context) =>
@@ -589,7 +590,42 @@ export const tool = <
 export const ai: Omit<Client, "dispose"> = /* @__PURE__ */ (() => Struct.omit(make(), ["dispose"]))()
 
 export type { FetchMiddleware } from "./fetch-middleware.js"
+export type {
+  PromiseExecutableTool as ExecutableTool,
+  PromiseTool as Tool,
+  PromiseToolOptions as ToolOptions,
+} from "./tool.js"
 export { Media, WebSocket }
 export { Api } from "./promise-api.js"
-export { Provider } from "./provider.js"
-export * from "./public.js"
+export { Provider } from "./promise-provider.js"
+// Schema values a Promise caller has no use for without Effect's `Schema` module are exported as types only.
+export type * from "./public.js"
+export {
+  AIError,
+  CompactionPart,
+  ContentBlockID,
+  EffortPart,
+  isContextOverflow,
+  isRetryable,
+  MediaEvent,
+  MediaPart,
+  Message,
+  ModelID,
+  ProviderID,
+  RawEvent,
+  ReasoningEfforts,
+  ReasoningPart,
+  ResponseID,
+  Secret,
+  StepStart,
+  StreamEvent,
+  SystemPart,
+  TextPart,
+  ToolCallID,
+  ToolCallPart,
+  ToolDefinition,
+  ToolEntry,
+  ToolNamespace,
+  ToolResultPart,
+  ToolResultValue,
+} from "./public.js"

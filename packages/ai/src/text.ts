@@ -12,9 +12,6 @@ import {
   type TriggerCompactOptions,
 } from "./route/client.js"
 import {
-  InvalidRequestError,
-  IncompleteError,
-  StructuredOutputError,
   mergeGeneration,
   AIError,
   StreamEvent,
@@ -23,7 +20,7 @@ import {
   type ToolInputError,
   ResponseFold,
   Message,
-  LanguageModel,
+  type LanguageModel,
   SystemPart,
   type BaseRequest,
   type CachePolicy,
@@ -40,7 +37,17 @@ import {
   TextPart,
 } from "./schema/index.js"
 import { encodeJson } from "./utils/json.js"
-import { compiled, isTool, toEntry, tool, type ExecutableTool, type Tool, type ToolSchema } from "./tool.js"
+import {
+  compiled,
+  isTool,
+  toEntry,
+  tool,
+  type AnyTool,
+  type ExecutableTool,
+  type PromiseExecutableTool,
+  type Tool,
+  type ToolSchema,
+} from "./tool.js"
 import { runTools } from "./tool-runtime.js"
 import { addUsage, nextRequest, pendingCalls, stepAssistant } from "./loop.js"
 import { foldTools } from "./tool-updates.js"
@@ -60,22 +67,26 @@ export type TextInput<Model extends LanguageModel = LanguageModel> = Omit<
   PromptOrMessages
 
 /** What a request's `tools` takes. */
-export type RequestTools = ReadonlyArray<Tool | ToolEntryInput>
+export type RequestTools = ReadonlyArray<AnyTool | ToolEntryInput>
 
 /**
  * What `loop`'s `tools` takes: tools it can run, which need `execute`, and wire entries such as hosted provider tools,
  * which the provider runs. A plain wire definition is sent to the model but never run here; a call to it gets an error
  * result.
  */
-export type LoopTools = ReadonlyArray<ExecutableTool | ToolEntryInput>
+export type LoopTools = ReadonlyArray<ExecutableTool | PromiseExecutableTool | ToolEntryInput>
 
 /**
  * The names a request's `toolChoice` may force: the literal name of each `tool(...)`, or any string when a tool's name
  * is not known statically (raw definitions, dynamic arrays).
  */
-// `Tool<any, any>` matches tools of any schemas.
+// `Tool<any, any, Name, unknown>` matches tools of any schemas, from either entry point.
 export type ToolNames<Tools> =
-  Tools extends ReadonlyArray<infer Entry> ? (Entry extends Tool<any, any, infer Name> ? Name : string) : string
+  Tools extends ReadonlyArray<infer Entry>
+    ? Entry extends Tool<any, any, infer Name, unknown>
+      ? Name
+      : string
+    : string
 
 // A forced name typed as a literal must be one of `Tools`; a plain `string` name, such as a built request's, is
 // checked when the request is sent.
@@ -183,14 +194,12 @@ export const text = <const Model extends LanguageModel>(input: TextInput<Model>,
     }),
   )
 
-/** Run one model call that must answer with `schema`, and return the decoded value. */
-export const object = <
-  const Model extends LanguageModel,
-  S extends OutputSchema,
-  Tools extends RequestTools = RequestTools,
-  const Choice extends ToolChoice.Input = ToolChoice.Input,
->(
-  input: LLMRequestInput<Model, Tools, Choice> & { readonly schema: S },
+/**
+ * Run one model call that must answer with `schema`, and return the decoded value. It takes no `tools`, since a call
+ * to one is never the answer; `loop` with `schema` runs tools first.
+ */
+export const object = <const Model extends LanguageModel, S extends OutputSchema>(
+  input: TextInput<Model> & { readonly schema: S },
   options?: StreamOptions,
 ) => generate(input, options).pipe(Effect.map((response) => response.object))
 
@@ -291,7 +300,7 @@ export function loop(input: LLMLoopInput & { readonly schema?: OutputSchema }, o
 // Tools that `Message.tools(...)` adds run like top-level ones; a later change with the same name replaces or removes them.
 const runnableTools = (tools: LoopTools, messages: ReadonlyArray<Message | Message.Input>) =>
   messages
-    .reduce<ReadonlyArray<Tool | ToolEntryInput>>(
+    .reduce<ReadonlyArray<AnyTool | ToolEntryInput>>(
       (current, message) =>
         message.role === "system" && message.tools !== undefined
           ? foldTools(
@@ -378,7 +387,7 @@ const finishStep = (
 }
 
 interface LoopContext {
-  readonly tools: ReadonlyArray<Tool>
+  readonly tools: ReadonlyArray<AnyTool>
   readonly until: LLMLoopInput["until"]
   readonly output: Tool | undefined
   readonly options: StreamOptions | undefined
@@ -475,7 +484,7 @@ const decodeObject = (output: Tool, response: TextResponse) => {
   const answered = { ...response, message: answerAsText(response.message) }
   const unreadable = (problem: "missing" | "decode", message: string, cause?: unknown) =>
     new AIError({
-      reason: new StructuredOutputError({ message, problem, cause }),
+      reason: new AIError.StructuredOutput({ message, problem, cause }),
       partial: ResponseFold.partialOf(answered.message),
     })
   // A cut-off, filtered or refused answer arrives with truncated or no input, so a decode error would hide why.
@@ -505,7 +514,7 @@ const incompleteAnswer = (response: TextResponse) => {
     error: `The provider stopped with an error${finish.raw ? ` (${finish.raw})` : ""}`,
     unknown: `The model stopped without saying why${finish.raw ? ` (${finish.raw})` : ""}`,
   }[finish.reason]
-  return new AIError({ reason: new IncompleteError({ message, finish }), partial })
+  return new AIError({ reason: new AIError.Incomplete({ message, finish }), partial })
 }
 
 /** Normalize text request input into a plain `LLMRequest`, with `prompt` turned into the one user message. */
@@ -518,7 +527,9 @@ export const request = <
 ): LLMRequest<Model> => {
   if ((input.prompt === undefined) === (input.messages === undefined))
     throw new AIError({
-      reason: new InvalidRequestError({ message: "Pass exactly one of `prompt` or `messages`, not both or neither" }),
+      reason: new AIError.InvalidRequest({
+        message: "Pass exactly one of `prompt` or `messages`, not both or neither",
+      }),
     })
   return {
     model: input.model,
@@ -541,7 +552,7 @@ const toolChoice = (input: ToolChoice.Input): ToolChoice => {
   if (typeof input !== "string") return input
   if (input === "auto" || input === "none" || input === "required") return { type: input }
   throw new AIError({
-    reason: new InvalidRequestError({
+    reason: new AIError.InvalidRequest({
       message: `Unknown tool choice mode "${input}"; force a tool with { type: "tool", name: "${input}" }`,
     }),
   })

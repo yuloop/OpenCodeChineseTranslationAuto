@@ -7,7 +7,7 @@ import { fromWebRequest } from "./fetch-middleware.js"
 import { providerErrorMessage } from "./provider-error.js"
 import { RequestExecutor } from "./route/executor.js"
 import { networkError, responseStream } from "./route/executor-service.js"
-import { AIError, InvalidRequestError, type LLMRequest, type StreamEvent } from "./schema/index.js"
+import { AIError, type LLMRequest, type StreamEvent } from "./schema/index.js"
 import { encodeJson } from "./utils/json.js"
 import { isRecord } from "./utils/record.js"
 
@@ -32,7 +32,7 @@ export interface Context extends Api.Context {
  * Turns a normalized request into events; the last one must be a `finish` event. It may throw anything: what its
  * `fetch` threw (also as an error's `cause`) keeps its failure, an `AIError` fails the call as is, a failed `Response`
  * is classified like a built-in API's, a runtime network error (one with a code such as `ECONNRESET`) becomes a
- * transport error, and anything else fails by its message.
+ * `Network` failure, and anything else fails by its message.
  */
 export type StreamFunction = (request: LLMRequest, context: Context) => AsyncIterable<StreamEvent>
 
@@ -41,7 +41,7 @@ export interface Settings extends Omit<Api.LanguageSettings, "baseURL"> {
   readonly baseURL?: string
 }
 
-/** A language API from `Api.make`, which a provider serves and `LanguageModel.make` takes. */
+/** A language API from `Api.make`, which `Provider.make` serves its models on. */
 export interface Language<Name extends string = string> {
   readonly name: Name
   readonly kind: "language"
@@ -83,7 +83,7 @@ export const make = <const Name extends string>(input: {
                   ),
                 catch: (cause) =>
                   new AIError({
-                    reason: new InvalidRequestError({
+                    reason: new AIError.InvalidRequest({
                       message: `Failed to read the request body: ${cause instanceof Error ? cause.message : String(cause)}`,
                       cause,
                     }),
