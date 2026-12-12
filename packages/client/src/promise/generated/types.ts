@@ -238,6 +238,8 @@ export type ModelCacheFormat = "anthropic" | "alibaba"
 
 export type ModelMediaInput = "assets" | "state" | "root"
 
+export type ModelRealtimeAuth = "ephemeral" | "none" | "direct"
+
 export type ToolFreeformFormat = "text" | "regex" | "lark"
 
 export type ModelSpeed = { base: string; id: string; faster: boolean }
@@ -378,6 +380,15 @@ export type PtyID = string
 export type JobStatus = "running" | "completed" | "error" | "cancelled"
 
 export type JobTime = { started: number; completed?: number }
+
+export type JobProgress = {
+  progress?: number
+  total?: number
+  message?: string
+  phase?: string
+  etaSeconds?: number
+  previews?: Array<string>
+}
 
 export type FormMetadata1 = { [x: string]: any }
 
@@ -893,6 +904,8 @@ export type ProviderCompatibility = {
   mediaInput?: ModelMediaInput
 }
 
+export type ModelRealtime = { protocol: string; transports?: Array<"webrtc" | "websocket">; auth?: ModelRealtimeAuth }
+
 export type ModelCapabilities = {
   tools: boolean
   freeform?: Array<ToolFreeformFormat>
@@ -1121,6 +1134,7 @@ export type JobShell = {
   status: JobStatus
   title?: string
   time: JobTime
+  progress?: JobProgress
   shellID: string
   command: string
 }
@@ -1132,6 +1146,7 @@ export type JobSubagent = {
   status: JobStatus
   title?: string
   time: JobTime
+  progress?: JobProgress
   childSessionID: SessionID
   agent: string
   description: string
@@ -1144,6 +1159,7 @@ export type JobImage = {
   status: JobStatus
   title?: string
   time: JobTime
+  progress?: JobProgress
   path: string
   model: string
 }
@@ -1155,6 +1171,7 @@ export type JobVideo = {
   status: JobStatus
   title?: string
   time: JobTime
+  progress?: JobProgress
   path: string
 }
 
@@ -1165,6 +1182,7 @@ export type JobCodeMode = {
   status: JobStatus
   title?: string
   time: JobTime
+  progress?: JobProgress
 }
 
 export type FormStringField1 = {
@@ -2058,6 +2076,15 @@ export type ModelsDevRefreshed = {
   data: {}
 }
 
+export type ExperimentalModelsDevKilled = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "experimental.models-dev.killed"
+  location?: LocationRef
+  data: { killed: Array<string> }
+}
+
 export type CredentialUpdated = {
   id: EventID
   created: number
@@ -2799,6 +2826,7 @@ export type ModelInfo = {
   name: string
   compatibility?: ModelCompatibility
   package?: string
+  realtime?: ModelRealtime
   settings?: ModelSettings
   headers?: { [x: string]: string }
   body?: { [x: string]: any }
@@ -3025,6 +3053,7 @@ export type ConfigEntry =
                 releaseDate?: string
                 compatibility?: ModelCompatibility
                 package?: string
+                realtime?: ModelRealtime
                 settings?: ConfigModelSettings
                 headers?: { [x: string]: string }
                 body?: { [x: string]: JsonValue }
@@ -3096,6 +3125,8 @@ export type ConfigEntry =
           mcp_apps?: boolean
           sidebar_multi_select?: boolean
           env_secrets?: boolean
+          go_onboarding?: boolean
+          desktop_go_onboarding_kill?: boolean
           video_generate?:
             | boolean
             | { model?: ConfigModelShort | { providerID: string; model: string; variant?: string } }
@@ -3462,6 +3493,7 @@ export type SessionEventDurable =
 export type V2Event =
   | LocationShutdown
   | ModelsDevRefreshed
+  | ExperimentalModelsDevKilled
   | CredentialUpdated
   | CredentialSwitched
   | IntegrationUpdated
@@ -5092,6 +5124,7 @@ export type EventSubscribeInput = {
     | ReadonlyArray<
         | "location.shutdown"
         | "models-dev.refreshed"
+        | "experimental.models-dev.killed"
         | "credential.updated"
         | "credential.switched"
         | "integration.updated"

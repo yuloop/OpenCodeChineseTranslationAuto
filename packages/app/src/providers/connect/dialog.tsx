@@ -24,6 +24,8 @@ import {
 } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useParams } from "@solidjs/router"
+import { useGoOnboardingEnabled } from "@/onboarding/arm"
+import { CONSOLE_URL } from "@/providers/console-url"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ExternalLink } from "@/runtime/platform/external-link"
 import { usePlatform } from "@/runtime/platform/platform"
@@ -95,9 +97,11 @@ export const DialogConnectProvider: Component<{
     { seen: false },
   )
 
+  // A sign-in belongs to the Location where it began, even if the route changes underneath it.
+  const directory = props.defaultLocation ? undefined : (props.directory ?? decode64(params.dir))
+
   const controller = createProviderDialogController({
-    // A sign-in belongs to the Location where it began, even if the route changes underneath it.
-    directory: props.defaultLocation ? undefined : (props.directory ?? decode64(params.dir)),
+    directory,
     standalone: !!props.standalone,
     accounts: !!props.accounts,
     selected: external.selected,
@@ -273,6 +277,11 @@ export const DialogConnectProvider: Component<{
                   directory={props.directory}
                   group={view().group}
                   onSelect={controller.select}
+                  onGo={() =>
+                    void import("@/onboarding/go-dialog").then((x) =>
+                      x.openGoOnboarding(dialog, { directory, selection: props.selection }),
+                    )
+                  }
                   onPrepare={holdFocus}
                 />
               }
@@ -288,8 +297,6 @@ export const DialogConnectProvider: Component<{
 
 const CLAUDE_CODE_SETUP_URL = "https://code.claude.com/docs/en/setup"
 
-const CONSOLE_URL = "https://opencode.ai/console"
-
 const STEP_CLASS =
   "flex flex-col items-start gap-5 px-2 text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-muted"
 
@@ -303,8 +310,8 @@ const METHOD_ICON = {
   external: "server",
 } as const satisfies Record<ProviderConnectMethod["type"], string>
 
-const providerNote = (id: string) => {
-  if (id === "opencode-go") return "dialog.provider.opencodeGo.tagline" as const
+const providerNote = (id: string, go: boolean) => {
+  if (id === "opencode-go") return go ? "dialog.provider.opencodeGo.taglinePrice" : "dialog.provider.opencodeGo.tagline"
 
   if (id === "claude-agent") return "dialog.provider.claudeAgent.note" as const
 }
@@ -316,10 +323,13 @@ function ProviderPicker(props: {
   /** Narrows the list to this provider's own sign-in and the providers listed under it. */
   group?: string
   onSelect: (provider: string) => void
+  /** Opens the Go dialog in place of Go's sign-in, while Go isn't connected. */
+  onGo?: () => void
   onPrepare?: () => void
 }) {
   const integrations = useIntegrations(() => props.directory)
   const language = useLanguage()
+  const goOnboarding = useGoOnboardingEnabled(() => props.directory)
 
   const [store, setStore] = createStore<{
     filter: string
@@ -328,13 +338,18 @@ function ProviderPicker(props: {
     filter: "",
   })
 
+  const goConnected = () =>
+    integrations
+      .list()
+      .some((row) => row.id === "opencode-go" && row.connections.some((item) => item.type === "credential"))
+
   // MCP servers are connected and managed from the MCP dialog, not here. OpenCode Go connects through OpenCode, so
-  // it's only listed for people who already saved a Go key.
+  // without Go onboarding it's only listed for people who already saved a Go key.
   const listed = createMemo(() =>
     integrations
       .list()
       .filter((row) => row.metadata?.source !== "mcp")
-      .filter((row) => row.id !== "opencode-go" || row.connections.some((item) => item.type === "credential")),
+      .filter((row) => row.id !== "opencode-go" || goOnboarding() || goConnected()),
   )
 
   // A provider's row stands for the providers listed under it too, which come first once the row is opened.
@@ -424,6 +439,7 @@ function ProviderPicker(props: {
   })
 
   const connect = (provider: string) => {
+    if (provider === "opencode-go" && goOnboarding() && !goConnected() && props.onGo) return props.onGo()
     props.onPrepare?.()
     props.onSelect(provider)
   }
@@ -522,7 +538,7 @@ function ProviderPicker(props: {
                               {language.t("dialog.provider.environmentOnly")}
                             </span>
                           </Show>
-                          <Show when={!disabled(provider) && !account() && providerNote(provider.id)}>
+                          <Show when={!disabled(provider) && !account() && providerNote(provider.id, goOnboarding())}>
                             {(key) => (
                               <span class="min-w-0 shrink-[999] truncate font-[440] text-v2-text-text-muted">
                                 {language.t(key())}
