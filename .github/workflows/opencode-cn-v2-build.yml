@@ -206,7 +206,9 @@ jobs:
   build-v2:
     name: Inject V2 zh-CN, build linux-x64 + windows-x64, publish release
     needs: [resolve, build-web]
-    if: needs.resolve.outputs.should_build == 'true' && (needs.build-web.result == 'success' || needs.build-web.result == 'skipped')
+    # A skipped Web job is expected for stable tags that predate Rune Web. The default
+    # success() would otherwise skip the entire stable build whenever build-web is skipped.
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && needs.resolve.outputs.should_build == 'true' && (needs.build-web.result == 'success' || needs.build-web.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
