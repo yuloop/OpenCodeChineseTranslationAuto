@@ -106,6 +106,7 @@ def main() -> int:
     ap.add_argument("--repo", default=".")
     ap.add_argument("--source", required=True, help="上游源码目录")
     ap.add_argument("--cli", required=True, help="opencode-cli 可执行文件")
+    ap.add_argument("--line", required=True, choices=["v1", "v2"], help="明确发布线，防止布局探测回退时改错资产")
     ap.add_argument("--engine", default="auto", choices=["auto", "heur", "llm"],
                     help="auto=先 heur，修不动的文件再试 LLM（需密钥）；heur=纯确定性免费")
     ap.add_argument("--max-rounds", type=int, default=3)
@@ -131,6 +132,10 @@ def main() -> int:
         return 0
 
     base = A.asset_dir(repo, source)
+    expected = A.V2_ASSETS if args.line == "v2" else A.V1_ASSETS
+    if base.name != expected:
+        log(f"发布线 {args.line} 但布局探测到 {base.name}，拒绝修改资产")
+        return 1
     log(f"词表目录：{base}；引擎 {'heur+llm' if llm_ready else 'heur（免费/离线）'}；"
         f"补译 {'开' if allow_adds else '关'}")
     touched: set[Path] = set()
@@ -200,7 +205,7 @@ def main() -> int:
         if A.run_gate(args.cli, source, repo)[0]:
             break
 
-    if touched and base.name == A.V1_ASSETS:
+    if touched and args.line == "v1" and base.name == A.V1_ASSETS:
         freeze = A.sync_v1_freeze(repo, A.load_configs(base))
         if freeze:
             touched.add(freeze)

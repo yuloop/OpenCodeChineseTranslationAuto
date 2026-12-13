@@ -90,6 +90,7 @@ def main() -> int:
     log(f"{args.line.upper()} 门禁未通过，开始自动修复")
     cmd = [sys.executable, str(repo / "scripts" / "autotranslate.py"),
            "--repo", str(repo), "--source", str(source), "--cli", args.cli,
+           "--line", args.line,
            "--max-files", str(args.max_files)]
     if args.no_adds:
         cmd.append("--no-adds")
