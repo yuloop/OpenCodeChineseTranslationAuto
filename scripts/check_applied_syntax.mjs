@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * 把汉化词表真实 apply 到上游源码后，用 bun 的 TSX 转译器逐个校验被改动的文件。
+ * 把汉化词表真实 apply 到上游源码后，用 Bun 的 TypeScript/TSX 转译器逐个校验被改动的文件。
  *
  * 为什么需要：门禁只按「锚点是否是源码子串」算匹配率，它不校验语法。如果重锚选错了
  * 片段（例如把整行 `title: "x",` 当锚点），替换后可能丢掉代码结构，门禁照样 100%，
@@ -29,11 +29,14 @@ if (changed.length === 0) {
   process.exit(0);
 }
 
-const transpiler = new Bun.Transpiler({ loader: "tsx" });
 const failures = [];
 for (const rel of changed) {
   const file = `${dir}/${rel}`;
   try {
+    // .ts uses TypeScript's angle-bracket assertions, which the TSX loader rejects.
+    // JSX belongs only in .tsx/.jsx; using one loader for every file rejects valid upstream code.
+    const loader = /\.[jt]sx$/i.test(rel) ? "tsx" : "ts";
+    const transpiler = new Bun.Transpiler({ loader });
     transpiler.transformSync(readFileSync(file, "utf-8"));
   } catch (error) {
     failures.push({ rel, error: String(error).split("\n").slice(0, 3).join(" | ") });
