@@ -1,0 +1,584 @@
+name: OpenCode V2 build and publish
+
+# V2 正式版与 dev 日更版共用：注入中文 → 门禁 → 构建 → 验证 → 发布。
+# V1 已退役；翻译门禁失配只告警，构建和 serve 冒烟失败则阻止发布。
+
+on:
+  workflow_call:
+    inputs:
+      channel:
+        description: stable 或 nightly
+        required: true
+        type: string
+      upstream_ref:
+        description: 稳定版传 v2.x tag；日更版传分支或 commit，留空为 dev
+        required: false
+        type: string
+
+concurrency:
+  group: opencode-cn-v2-${{ inputs.channel }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  UPSTREAM_REPO: anomalyco/opencode
+  # V2 汉化门禁阈值：保留 1（100%）作为「目标值」，只用于度量与写进 Release 正文。
+  # 【2026-11-26 改】门禁已从「硬拦截」降为「提示不拦」（详见下面 step 7 的注释）：
+  # 上游大改文案时锚点必然短期失配，过去会整条发布线停摆数天。现在照跑照报，
+  # 但不再 exit 1，也不阻断发布。
+  V2_MIN_MATCH_RATE: "1"
+  # 门禁是否阻断构建：false = 只提示（当前口径）。改回 "true" 即恢复硬拦截。
+  V2_GATE_BLOCKING: "false"
+
+jobs:
+  resolve:
+    name: Resolve upstream ref / release tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_build: ${{ steps.resolve.outputs.should_build }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      upstream_sha: ${{ steps.resolve.outputs.upstream_sha }}
+      version: ${{ steps.resolve.outputs.version }}
+      binary_version: ${{ steps.resolve.outputs.binary_version }}
+      channel: ${{ steps.resolve.outputs.channel }}
+      asset_tag: ${{ steps.resolve.outputs.asset_tag }}
+      is_latest: ${{ steps.resolve.outputs.is_latest }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+    steps:
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ inputs.channel }}
+          REQUESTED_REF: ${{ inputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+          release_ready() {
+            local release="$1" linux="$2" windows="$3" prerelease="$4" sha="$5"
+            [[ "$prerelease" == "true" || "$prerelease" == "false" ]] || return 1
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${release}" \
+              --jq "(.draft == false) and (.prerelease == ${prerelease}) and
+                    (.body | contains(\"linux serve 冒烟通过\")) and
+                    ((if \"${sha}\" == \"\" then true else (.body | contains(\"${sha}\")) end)) and
+                    ([.assets[].name] | sort == ([\"${linux}\", \"${windows}\", \"SHA256SUMS\"] | sort))" \
+              2>/dev/null | grep -qx true
+          }
+          case "$CHANNEL" in
+            stable)
+              tag="${REQUESTED_REF:-$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name')}"
+              [[ "$tag" =~ ^v2\.[0-9]+\.[0-9]+$ ]] || {
+                echo "稳定版只接受 v2.x.y tag，实际：$tag" >&2
+                exit 1
+              }
+              upstream_sha="$(gh api "repos/${UPSTREAM_REPO}/commits/${tag}" --jq '.sha')"
+              ;;
+            nightly)
+              tag="${REQUESTED_REF:-dev}"
+              [[ "$tag" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || {
+                echo "日更版 ref 只能包含字母、数字、点、下划线或连字符：$tag" >&2
+                exit 1
+              }
+              upstream_sha="$(gh api "repos/${UPSTREAM_REPO}/commits/${tag}" --jq '.sha')"
+              ;;
+            *)
+              echo "未知 channel：$CHANNEL" >&2
+              exit 1
+              ;;
+          esac
+          [[ -n "$upstream_sha" && "$upstream_sha" != "null" ]] || {
+            echo "无法解析上游 ${tag} 的 commit" >&2
+            exit 1
+          }
+          version="$(gh api "repos/${UPSTREAM_REPO}/contents/packages/cli/package.json?ref=${upstream_sha}" \
+            --jq '.content' | base64 -d | jq -r '.version')"
+          [[ -n "$version" && "$version" != "null" ]] || {
+            echo "无法从上游解析版本号" >&2
+            exit 1
+          }
+
+          should_build=true
+          if [[ "$CHANNEL" == "stable" ]]; then
+            [[ "$tag" == "v${version}" ]] || {
+              echo "上游 tag ${tag} 与 package.json 版本 ${version} 不一致" >&2
+              exit 1
+            }
+            release="v2-cn-${version}"
+            asset_tag="$tag"
+            binary_version="$version"
+            build_channel="latest"
+            is_latest=false
+            latest_tag="$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name')"
+            [[ "$tag" == "$latest_tag" ]] && is_latest=true
+            if [[ "${{ github.event_name }}" == "schedule" ]] &&
+               release_ready "$release" "opencode-v2-${tag}-linux-x64" "opencode-v2-${tag}-windows-x64" false "" &&
+               [[ "$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')" == "$release" ]]; then
+                should_build=false
+                echo "Release ${release} 已通过新构建验证且为 Latest，本次定时构建跳过"
+            fi
+          else
+            release="v2-cn-nightly"
+            asset_tag="nightly"
+            binary_version="${version}-dev.${upstream_sha:0:12}"
+            build_channel="dev"
+            is_latest=false
+            if [[ "${{ github.event_name }}" == "schedule" ]] &&
+               release_ready "$release" "opencode-v2-nightly-linux-x64" "opencode-v2-nightly-windows-x64" true "$upstream_sha"; then
+              should_build=false
+              echo "日更版已是上游 ${upstream_sha:0:12}，本次定时构建跳过"
+            fi
+          fi
+          [[ "$release" =~ ^[0-9A-Za-z._-]+$ ]] || { echo "Invalid release tag: $release" >&2; exit 1; }
+
+          echo "should_build=$should_build" >>"$GITHUB_OUTPUT"
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+          echo "upstream_sha=$upstream_sha" >>"$GITHUB_OUTPUT"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "binary_version=$binary_version" >>"$GITHUB_OUTPUT"
+          echo "channel=$build_channel" >>"$GITHUB_OUTPUT"
+          echo "asset_tag=$asset_tag" >>"$GITHUB_OUTPUT"
+          echo "is_latest=$is_latest" >>"$GITHUB_OUTPUT"
+          echo "release_tag=$release" >>"$GITHUB_OUTPUT"
+          echo "上游: ${UPSTREAM_REPO}@${tag} = ${upstream_sha:0:12}；发布 tag: ${release}；需要构建: $should_build"
+
+  build-v2:
+    name: Inject V2 zh-CN, build linux-x64 + windows-x64, publish release
+    needs: resolve
+    if: needs.resolve.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # 1) 本仓：cli-go 工具链（V2 布局支持：自动探测 / --layout v2）+ V2 汉化资产
+      - name: Checkout this repo (cli-go toolchain + V2 assets)
+        uses: actions/checkout@v6
+
+      # 2) 按解析出的 commit 浅克隆上游源码（公开仓库，无需 token）
+      - name: Checkout upstream V2 source
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ needs.resolve.outputs.upstream_sha }}
+          path: build/upstream
+          fetch-depth: 1
+
+      # 3) 工具链：Go（构建 cli-go）+ 上游根 packageManager 指定的 Bun
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: cli-go/go.mod
+          cache: true
+          cache-dependency-path: cli-go/go.sum
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: build/upstream/package.json
+
+      # 4) 缓存：bun 下载缓存 + monorepo 根 node_modules（按 tag+lockfile 命中）。
+      #    这两处命中后单平台重建从 ~9 min 降到 ~18 s（见试跑报告 ⑤/⑩）。
+      - name: Cache bun downloads and monorepo node_modules
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.bun/install/cache
+            build/upstream/node_modules
+          key: ${{ runner.os }}-ocv2-${{ needs.resolve.outputs.upstream_sha }}-${{ hashFiles('build/upstream/bun.lock') }}
+
+      # 5) 构建 cli-go 工具
+      - name: Build cli-go tool
+        working-directory: cli-go
+        run: go build -trimpath -o ../dist/opencode-cli .
+
+      # 6) 记录本次注入的 V2 资产 commit（Release 正文要写清资产来源）。
+      #    优先 GitHub API 按 path 取当前分支上最近一次改动该目录的提交；
+      #    失败回退本地 git log，再回退本次运行 commit（并告警）。
+      - name: Record injected V2 asset commit
+        id: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref="$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=""))' "$GITHUB_REF_NAME")"
+          assets_commit="$(gh api "repos/${GITHUB_REPOSITORY}/commits?sha=${ref}&path=cli-go/internal/core/assets/opencode-i18n-v2/&per_page=1" \
+            --jq '.[0].sha' 2>/dev/null || true)"
+          if [[ -z "$assets_commit" || "$assets_commit" == "null" ]]; then
+            assets_commit="$(git log -1 --format=%H -- cli-go/internal/core/assets/opencode-i18n-v2/ || true)"
+          fi
+          if [[ -z "$assets_commit" || "$assets_commit" == "null" ]]; then
+            assets_commit="${GITHUB_SHA}"
+            echo "警告: 未能解析 V2 资产 commit，回退为本次运行 commit ${GITHUB_SHA}" >&2
+          fi
+          echo "assets_commit=$assets_commit" >>"$GITHUB_OUTPUT"
+          echo "注入的 V2 汉化资产 commit: ${assets_commit}"
+
+      # 7) 翻译门禁（dry-run；apply 按 V2 布局自动选 assets/opencode-i18n-v2）。
+      #    度量口径仍是 --strict --min-match-rate 1（见 env.V2_MIN_MATCH_RATE）。
+      #    【2026-11-26 改】这一步从「硬拦截」降为「提示不拦」：
+      #      - continue-on-error: true → 门禁红了也不让 job 失败；
+      #      - 结果由下一步写成 ::warning:: 并带进 Release 正文；
+      #      - 真实注入（step 8）不再带 --strict，所以措辞失配只会让少数条目
+      #        保持英文，不会拖住整条发布线。
+      #    为什么改：v2.4.x 上游重构了 3 处文案结构，2056 条里 3 条失配（99.9%）
+      #    就让 V2 线从 11-18 卡到 11-26 无新版本，代价远大于「少汉化 3 条文案」。
+      #    想恢复硬拦截：把 env.V2_GATE_BLOCKING 改回 "true"（并把下面 step 8
+      #    的 --strict 加回来）。
+      - name: V2 translation gate (dry-run)
+        id: gate
+        continue-on-error: true
+        env:
+          OPENCODE_SOURCE_DIR: ${{ github.workspace }}/build/upstream
+        run: |
+          set -euo pipefail
+          ./dist/opencode-cli apply --dry-run --strict --min-match-rate "${V2_MIN_MATCH_RATE}" 2>&1 | tee apply-dry.log
+          ./dist/opencode-cli verify --dry-run
+
+      # 7.1) 把门禁结论显性化：红只报警，不阻断（V2_GATE_BLOCKING=true 时才拦）
+      - name: Report the gate result (advisory)
+        if: always()
+        id: gatereport
+        env:
+          BLOCKING: ${{ env.V2_GATE_BLOCKING }}
+        run: |
+          set -uo pipefail
+          outcome="${{ steps.gate.outcome }}"
+          echo "gate_outcome=$outcome" >>"$GITHUB_OUTPUT"
+          if [[ "$outcome" == "success" ]]; then
+            echo "V2 门禁：达标（$(grep -E '📝 替换:' apply-dry.log | head -1 | sed 's/^ *//')）"
+            exit 0
+          fi
+          msg="V2 翻译门禁未达标（$outcome）；措辞失配的条目会保持英文，构建与发布继续。"
+          echo "::warning::$msg"
+          echo "$msg" >>"$GITHUB_STEP_SUMMARY"
+          if [[ "${BLOCKING}" == "true" ]]; then
+            echo "::error::V2_GATE_BLOCKING=true，按硬门禁口径中止。"
+            exit 1
+          fi
+          echo "V2_GATE_BLOCKING=${BLOCKING}，按「提示不拦」继续。"
+
+      # 8) 真实注入 V2 中文翻译（不带 --strict：失配条目跳过，不阻断发布）
+      - name: Inject V2 Chinese translations
+        env:
+          OPENCODE_SOURCE_DIR: ${{ github.workspace }}/build/upstream
+        run: ./dist/opencode-cli apply
+
+      # 9) 构建两个平台二进制（linux-x64 + windows-x64）。cli-go 对 V2 布局自动探测，
+      #    --target=opencode-<platform>；日更版写入带 commit 的版本号并隔离到 dev channel。
+      #    注入/门禁只在本步之前跑一遍（共享），此处按平台并列构建、不重复注入。
+      #    关键：上游 build.ts 每次运行都会 rm -rf packages/cli/dist，故每构建完一个
+      #    平台立即把二进制拷出到顶层 dist/，否则下一个平台会抹掉上一个的产物。
+      - name: Build V2 binaries (linux-x64 + windows-x64)
+        env:
+          OPENCODE_SOURCE_DIR: ${{ github.workspace }}/build/upstream
+          OPENCODE_CHANNEL: ${{ needs.resolve.outputs.channel }}
+          OPENCODE_VERSION: ${{ needs.resolve.outputs.binary_version }}
+          TAG: ${{ needs.resolve.outputs.asset_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for platform in linux-x64 windows-x64; do
+            ext=""
+            [[ "$platform" == windows-* ]] && ext=".exe"
+            src="build/upstream/packages/cli/dist/cli-${platform}/bin/opencode${ext}"
+            echo "::group::Build V2 ${platform}"
+            ./dist/opencode-cli build --platform "${platform}" --deploy=false
+            echo "::endgroup::"
+            [[ -f "$src" ]] || { echo "Binary not found: $src" >&2; exit 1; }
+            cp "$src" "dist/opencode-v2-${TAG}-${platform}"
+            echo "copied ${src} -> dist/opencode-v2-${TAG}-${platform} ($(stat -c %s "dist/opencode-v2-${TAG}-${platform}") bytes)"
+          done
+          ls -l "dist/opencode-v2-${TAG}-"*
+
+      # 10) 校验两个产物：linux 二进制 --version 须 = 上游 packages/cli/package.json；
+      #     windows 是 PE，linux runner 跑不了 .exe，改核 PE 结构（MZ 签名 + PE 头 + x64）。
+      - name: Verify built binaries
+        id: verify
+        env:
+          VERSION: ${{ needs.resolve.outputs.binary_version }}
+          TAG: ${{ needs.resolve.outputs.asset_tag }}
+        run: |
+          set -euo pipefail
+          linux_bin="dist/opencode-v2-${TAG}-linux-x64"
+          windows_bin="dist/opencode-v2-${TAG}-windows-x64"
+          [[ -f "$linux_bin" ]] || { echo "linux binary not found: $linux_bin" >&2; exit 1; }
+          [[ -f "$windows_bin" ]] || { echo "windows binary not found: $windows_bin" >&2; exit 1; }
+
+          # linux：直接跑 --version 核对上游版本
+          output="$("$linux_bin" --version)"
+          echo "$linux_bin --version -> $output"
+          [[ "$output" == "opencode v${VERSION}" ]] || {
+            echo "linux 版本不匹配：期望 v${VERSION}，实际 $output" >&2
+            exit 1
+          }
+
+          # windows：核 PE 结构（前两字节 MZ + 0x3C 处 e_lfanew 指向的 PE 头 + machine x64）
+          python3 - "$windows_bin" <<'PY'
+          import sys
+          p = sys.argv[1]
+          with open(p, "rb") as f:
+              data = f.read()
+          assert data[:2] == b"MZ", "not a PE: missing MZ signature"
+          pe_off = int.from_bytes(data[0x3C:0x40], "little")
+          assert data[pe_off:pe_off+4] == b"PE\x00\x00", "not a PE: missing PE header"
+          machine = int.from_bytes(data[pe_off+4:pe_off+6], "little")
+          assert machine == 0x8664, f"unexpected PE machine: {machine:#x} (expected 0x8664 x64)"
+          print(f"{p}: PE OK (MZ + PE header @ {pe_off}, machine=0x{machine:x} x64, {len(data)} bytes)")
+          PY
+
+      # --version 不会进入 ws 导入路径；serve 冒烟才能发现 Bun 内置 ws 不兼容。
+      - name: Smoke test linux serve
+        env:
+          TAG: ${{ needs.resolve.outputs.asset_tag }}
+        run: |
+          set -euo pipefail
+          workspace="$(pwd)"
+          binary="$workspace/dist/opencode-v2-${TAG}-linux-x64"
+          root="$(mktemp -d)"
+          pid=""
+          port="$(python3 - <<'PY'
+          import socket
+          with socket.socket() as sock:
+              sock.bind(("127.0.0.1", 0))
+              print(sock.getsockname()[1])
+          PY
+          )"
+          cleanup() {
+            if [[ -n "$pid" ]]; then
+              kill "$pid" 2>/dev/null || true
+              wait "$pid" 2>/dev/null || true
+            fi
+            rm -rf "$root"
+          }
+          trap cleanup EXIT
+          cd "$root"
+          mkdir -p "$root"/{data,state,cache,config}
+          HOME="$root" USERPROFILE="$root" \
+            OPENCODE_DB="$root/opencode.db" \
+            XDG_DATA_HOME="$root/data" XDG_STATE_HOME="$root/state" \
+            XDG_CACHE_HOME="$root/cache" XDG_CONFIG_HOME="$root/config" \
+            "$binary" serve --hostname 127.0.0.1 --port "$port" >"$root/serve.log" 2>&1 &
+          pid=$!
+          ready=0
+          for _ in $(seq 1 60); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo "serve 在就绪前退出" >&2
+              cat "$root/serve.log" >&2
+              exit 1
+            fi
+            if grep -Fq "127.0.0.1:${port}" "$root/serve.log"; then
+              status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 1 "http://127.0.0.1:${port}/api/info" || true)"
+              if [[ "$status" == "200" || "$status" == "401" ]]; then
+                ready=1
+                break
+              fi
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != "1" ]]; then
+            echo "serve 60 秒内未就绪" >&2
+            cat "$root/serve.log" >&2
+            exit 1
+          fi
+          echo "linux serve 冒烟通过：GET /api/info -> HTTP $status"
+          echo "linux serve 冒烟通过（GET /api/info -> HTTP $status）" >"$workspace/serve-smoke.txt"
+
+      # 11) 中文落地验证：注入的中文译文必须真的在二进制里（不只凭 CI 绿点）。
+      #     对 linux + windows 两个产物同口径各跑一遍：4 条已知译文至少命中 3 条，
+      #     并输出 CJK 转义序列总量。bun --compile（minify + bytecode）把非 ASCII 以
+      #     \uXXXX 转义形态嵌入模块源码，故两种形态都接受；
+      #     grep -a 对 .exe 同样按字节匹配，windows 产物与 linux 同口径核验。
+      - name: Verify Chinese strings landed in binaries
+        id: zhcheck
+        env:
+          TAG: ${{ needs.resolve.outputs.asset_tag }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >zh-targets.txt
+          targets = [
+              "列出所有智能体",                    # packages/cli/src/commands/commands.ts (agents)
+              "OpenCode 登录",                    # packages/cli/src/acp/service.ts (terminal-auth)
+              "卸载 OpenCode，保留会话数据、配置和状态",  # packages/cli/src/commands/commands.ts (uninstall)
+              "调试与故障排查工具",                # packages/cli/src/commands/commands.ts (debug)
+          ]
+          for t in targets:
+              esc = "".join(c if ord(c) < 128 else "\\u%04X" % ord(c) for c in t)
+              print(f"{esc}\t{t}")
+          PY
+          : >zh-check.txt
+          fail=0
+          for platform in linux-x64 windows-x64; do
+            binary="dist/opencode-v2-${TAG}-${platform}"
+            key="${platform%%-*}"
+            printf '### %s\n' "$platform" >>zh-check.txt
+            hits=0
+            while IFS=$'\t' read -r esc raw; do
+              if grep -aqF "$esc" "$binary"; then
+                hits=$((hits + 1))
+                printf -- '- 命中注入译文（bun 转义形态）: %s\n' "$raw" >>zh-check.txt
+              elif grep -aqF "$raw" "$binary"; then
+                hits=$((hits + 1))
+                printf -- '- 命中注入译文（原始 UTF-8 形态）: %s\n' "$raw" >>zh-check.txt
+              else
+                printf -- '- 未命中: %s\n' "$raw" >>zh-check.txt
+              fi
+            done <zh-targets.txt
+            cjk="$(grep -ao '\\u[4-9][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]' "$binary" | wc -l || true)"
+            [[ "$cjk" =~ ^[0-9]+$ ]] || cjk=0
+            printf -- '- CJK 转义序列（\\u4E00-\\u9FFF）出现次数: %s\n' "$cjk" >>zh-check.txt
+            printf -- '- 已知译文命中: %s/4\n\n' "$hits" >>zh-check.txt
+            echo "[$platform] hits=$hits cjk=$cjk"
+            [[ "$hits" -ge 3 ]] || {
+              echo "$platform 中文落地验证失败：已知译文仅命中 $hits/4 条" >&2
+              fail=1
+            }
+            echo "hits_${key}=$hits" >>"$GITHUB_OUTPUT"
+            echo "cjk_${key}=$cjk" >>"$GITHUB_OUTPUT"
+          done
+          cat zh-check.txt
+          [[ "$fail" -eq 0 ]] || exit 1
+
+      # 12) 打包两个二进制 + sha256（V2 线发 Release：附两个二进制 + SHA256SUMS 两行）。
+      - name: Package binaries and checksums
+        id: package
+        env:
+          TAG: ${{ needs.resolve.outputs.asset_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for platform in linux-x64 windows-x64; do
+            [[ -f "dist/opencode-v2-${TAG}-${platform}" ]] || {
+              echo "missing dist/opencode-v2-${TAG}-${platform}" >&2
+              exit 1
+            }
+          done
+          (
+            cd dist
+            sha256sum "opencode-v2-${TAG}-linux-x64" "opencode-v2-${TAG}-windows-x64" >SHA256SUMS
+            cat SHA256SUMS
+          )
+          for platform in linux-x64 windows-x64; do
+            f="dist/opencode-v2-${TAG}-${platform}"
+            key="${platform%%-*}"
+            size_bytes="$(stat -c %s "$f")"
+            size_human="$(numfmt --to=iec --suffix=B "$size_bytes")"
+            sha256="$(sha256sum "$f" | cut -d' ' -f1)"
+            echo "size_bytes_${key}=$size_bytes" >>"$GITHUB_OUTPUT"
+            echo "size_human_${key}=$size_human" >>"$GITHUB_OUTPUT"
+            echo "sha256_${key}=$sha256" >>"$GITHUB_OUTPUT"
+            echo "产物: opencode-v2-${TAG}-${platform} (${size_human}) sha256=${sha256}"
+          done
+
+      - name: Upload binary artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: opencode-v2-${{ needs.resolve.outputs.channel }}-${{ needs.resolve.outputs.upstream_sha }}-binaries
+          path: |
+            dist/opencode-v2-${{ needs.resolve.outputs.asset_tag }}-linux-x64
+            dist/opencode-v2-${{ needs.resolve.outputs.asset_tag }}-windows-x64
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+      # 13) Release 正文：基于的上游 tag/commit、注入的资产 commit、门禁与验证证据
+      - name: Create release notes
+        env:
+          TAG: ${{ needs.resolve.outputs.asset_tag }}
+          VERSION: ${{ needs.resolve.outputs.binary_version }}
+          BUILD_REF: ${{ needs.resolve.outputs.tag }}
+          UPSTREAM_SHA: ${{ needs.resolve.outputs.upstream_sha }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
+          ASSETS_COMMIT: ${{ steps.assets.outputs.assets_commit }}
+          SHA256_LINUX: ${{ steps.package.outputs.sha256_linux }}
+          SIZE_HUMAN_LINUX: ${{ steps.package.outputs.size_human_linux }}
+          SHA256_WINDOWS: ${{ steps.package.outputs.sha256_windows }}
+          SIZE_HUMAN_WINDOWS: ${{ steps.package.outputs.size_human_windows }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gate="$(grep -E '📁 文件:|📝 替换:' apply-dry.log | sed 's/^ *//' | tr '\n' ' ')"
+          cat >release_notes.md <<EOF
+          ## OpenCode CLI/TUI 简体中文汉化版 · V2 ${{ needs.resolve.outputs.channel == 'latest' && '正式版' || 'dev 日更版' }}
+
+          - 上游基线：\`${UPSTREAM_REPO}\` ref \`${BUILD_REF}\`（commit \`${UPSTREAM_SHA}\`，版本 v${VERSION}）
+          - 注入的汉化资产：commit \`${ASSETS_COMMIT:0:12}\`（\`cli-go/internal/core/assets/opencode-i18n-v2/\`，V2 专用资产，由 V1 词表重新锚定生成）
+          - 翻译门禁：\`apply --dry-run --strict --min-match-rate ${V2_MIN_MATCH_RATE}\` → ${gate}
+          - 门禁结论：${{ steps.gate.outcome == 'success' && '达标（100%）' || '**未达标，仅提示未阻断发布**（措辞失配的条目保持英文，见正文末尾）' }}
+          - 构建：linux-x64 + windows-x64 两平台（bun $(bun --version) + cli-go 工具链，注入/门禁只跑一遍、两平台共享）；linux \`--version\` = \`opencode v${VERSION}\`
+          - 构建流水线：${RUN_URL}
+
+          ### 中文落地验证（CI 实测）
+
+          $(cat zh-check.txt)
+          $(cat serve-smoke.txt)
+
+          ### 下载与校验
+
+          | 文件 | 平台 | sha256 | 体积 |
+          |---|---|---|---|
+          | \`opencode-v2-${TAG}-linux-x64\` | Linux x64 | \`${SHA256_LINUX}\` | ${SIZE_HUMAN_LINUX} |
+          | \`opencode-v2-${TAG}-windows-x64\` | Windows x64 (PE) | \`${SHA256_WINDOWS}\` | ${SIZE_HUMAN_WINDOWS} |
+          | \`SHA256SUMS\` | — | 上面两行的摘要 | — |
+
+          \`\`\`bash
+          # linux-x64
+          curl -fsLO https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/opencode-v2-${TAG}-linux-x64
+          # windows-x64（PE 可执行；在 Windows 上重命名为 .exe 后运行）
+          curl -fsLO https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/opencode-v2-${TAG}-windows-x64
+          curl -fsLO https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/SHA256SUMS
+          sha256sum -c SHA256SUMS        # 两行都应 OK
+          chmod +x opencode-v2-${TAG}-linux-x64
+          ./opencode-v2-${TAG}-linux-x64 --version
+          \`\`\`
+
+          ### 已知边界（重要）
+
+          - 门禁 100% ≠ 界面全中文：资产含身份锚点（保持原文，如键位提示/枚举值/命令 id）；keybind/devtools 尾批与 commands.ts 的 --help flag/参数描述均已汉化（见 \`docs/opencode-v2-help-i18n.md\`），仅 GLOBAL FLAGS 描述与 DESCRIPTION/USAGE/ARGUMENTS/FLAGS/SUBCOMMANDS 分区标题来自 \`effect/unstable/cli\` 库（node_modules，构建时 bun install 重取），按设计保持英文。
+          - 本 Release 仅属于 V2 线；V1 已退役，不再构建或发布。
+          - 社区维护的非官方汉化构建，与 OpenCode 官方团队无隶属关系。
+          EOF
+
+      # 14) 发布 Release（tag v2-cn-<上游版本>；一次附上 linux + windows 两个二进制 + SHA256SUMS）
+      # 2026-10-26：GitHub 偶发 403「Resource not accessible by integration」（同一 token 前后几分钟
+      # 都能建 release，判定为平台瞬时故障），而 softprops/action-gh-release 对 403 明确不再重试，
+      # 于是这里改用 gh CLI 自己重试 3 次（间隔 60s）；release 已存在时改为补传资产（--clobber）。
+      - name: Publish release (gh CLI, retry on transient 403)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
+          RELEASE_VERSION: ${{ needs.resolve.outputs.binary_version }}
+          CHANNEL: ${{ needs.resolve.outputs.channel }}
+          IS_LATEST: ${{ needs.resolve.outputs.is_latest }}
+          UPSTREAM_TAG: ${{ needs.resolve.outputs.asset_tag }}
+        run: |
+          set -uo pipefail
+          files=(
+            "dist/opencode-v2-${UPSTREAM_TAG}-linux-x64"
+            "dist/opencode-v2-${UPSTREAM_TAG}-windows-x64"
+            "dist/SHA256SUMS"
+          )
+          for f in "${files[@]}"; do
+            [ -f "$f" ] || { echo "::error::缺少产物 $f"; exit 1; }
+          done
+          flags=(--title "OpenCode v${RELEASE_VERSION} 简体中文汉化版")
+          if [[ "$CHANNEL" == "latest" ]]; then
+            flags+=(--prerelease=false)
+            [[ "$IS_LATEST" == "true" ]] && flags+=(--latest) || flags+=(--latest=false)
+          else
+            flags+=(--prerelease --latest=false)
+          fi
+          for attempt in 1 2 3; do
+            if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+              echo "release ${RELEASE_TAG} 已存在，替换资产并刷新说明（第 ${attempt} 次）"
+              # 只覆盖本次三个同名资产，不先删旧附件；失败时旧版仍可下载。
+              if gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber &&
+                 gh release edit "${RELEASE_TAG}" --notes-file release_notes.md "${flags[@]}" >/dev/null; then
+                echo "资产已就绪：${RELEASE_TAG}"; exit 0
+              fi
+            else
+              echo "创建 release ${RELEASE_TAG}（第 ${attempt} 次）"
+              if gh release create "${RELEASE_TAG}" \
+                   --target "${GITHUB_SHA}" --notes-file release_notes.md "${flags[@]}" \
+                   "${files[@]}"; then
+                echo "已发布：${RELEASE_TAG}"; exit 0
+              fi
+            fi
+            if [ "${attempt}" -lt 3 ]; then echo "等待 60s 后重试"; sleep 60; fi
+          done
+          echo "::error::发布 ${RELEASE_TAG} 连续 3 次失败"
+          exit 1

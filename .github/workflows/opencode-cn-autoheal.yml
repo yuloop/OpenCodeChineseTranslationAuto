@@ -9,7 +9,7 @@ name: OpenCode Chinese Autoheal (在线免费翻译自愈)
 #   4) 提交前用 bun 把词表真实 apply 到上游源码，再用 TSX 转译器逐个校验语法；
 #   5) 修好才 dispatch 发布流水线；修不动就开 Issue（无人监管也能被看见）。
 #
-# 【为什么不塞进 release.yml】多 job 流水线里，门禁 job 里 push 出去的修复提交，
+# 【为什么独立工作流】多 job 流水线里，门禁 job 里 push 出去的修复提交，
 # 下游 job 仍按 workflow 触发时的 sha 检出（拿到旧词表）→ 修了等于没修。
 # 独立成一条线：本工作流只负责「把 main 上的词表修绿」，再 dispatch 发布。
 #
@@ -22,17 +22,8 @@ on:
     - cron: "25 3,15 * * *"
   workflow_dispatch:
     inputs:
-      lines:
-        description: "修哪条线（both / v1 / v2）"
-        required: false
-        default: both
-        type: choice
-        options:
-          - both
-          - v1
-          - v2
       max_files:
-        description: "每轮每线最多修几个文件"
+        description: "每轮最多修几个文件"
         required: false
         default: "4"
         type: string
@@ -48,9 +39,6 @@ permissions:
 
 env:
   UPSTREAM_REPO: anomalyco/opencode
-  # 不能写死 v2.0.*：上游 2026-11 已到 v2.2.x，写死会让自愈一直对着 2.0.32 跑，
-  # 与已升级到 v2.2.7 的 V2 词表对不上，每轮都判失败（2026-11-11 实测）。
-  UPSTREAM_TAG_GLOB: "v2.*"
   I18N_TRANSLATE_CACHE: ${{ github.workspace }}/.i18n-cache
 
 jobs:
@@ -118,10 +106,6 @@ jobs:
           cache: true
           cache-dependency-path: cli-go/go.sum
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.4.4"
-
       - name: Restore free-translation cache
         uses: actions/cache@v4
         with:
@@ -134,52 +118,18 @@ jobs:
         working-directory: cli-go
         run: go build -trimpath -o ../dist/opencode-cli .
 
-      # ---------------- V1 线 ----------------
-      - name: Resolve V1 upstream tag
-        if: inputs.lines != 'v2'
-        id: v1tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: echo "tag=$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name')" >>"$GITHUB_OUTPUT"
-
-      - name: Checkout V1 upstream source
-        if: inputs.lines != 'v2'
-        uses: actions/checkout@v6
-        with:
-          repository: ${{ env.UPSTREAM_REPO }}
-          ref: ${{ steps.v1tag.outputs.tag }}
-          path: build/upstream-v1
-          fetch-depth: 1
-
-      - name: Heal V1 translation assets
-        id: v1
-        if: inputs.lines != 'v2'
-        run: |
-          set -uo pipefail
-          out="$(python3 scripts/autoheal_line.py --line v1 \
-            --source build/upstream-v1 --cli "$PWD/dist/opencode-cli" \
-            --max-files "${{ inputs.max_files || '4' }}")"; rc=$?
-          echo "$out"
-          echo "$out" | awk '/^OK /{print "ok="$2}' >>"$GITHUB_OUTPUT"
-          echo "$out" | awk '/^SYNTAX /{print "syntax="$2}' >>"$GITHUB_OUTPUT"
-          tail="$(echo "$out" | sed -n 's/^ISSUE_TAIL //p')"
-          echo "issue_tail=$tail" >>"$GITHUB_OUTPUT"
-          echo "rc=$rc" >>"$GITHUB_OUTPUT"
-          exit 0
-
       # ---------------- V2 线 ----------------
       - name: Resolve V2 upstream tag
-        if: inputs.lines != 'v1'
         id: v2tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="$(git ls-remote --tags "https://github.com/${UPSTREAM_REPO}.git" "refs/tags/${UPSTREAM_TAG_GLOB}" \
-            | sed -n 's#.*refs/tags/##p' | grep -v '\^{}' | grep -E '^v2\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
-          [[ -n "$tag" ]] || { echo "未解析到上游 V2 tag" >&2; exit 1; }
+          tag="$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name')"
+          [[ "$tag" =~ ^v2\.[0-9]+\.[0-9]+$ ]] || { echo "上游最新正式版不是 V2 tag: $tag" >&2; exit 1; }
           echo "tag=$tag" >>"$GITHUB_OUTPUT"
 
       - name: Checkout V2 upstream source
-        if: inputs.lines != 'v1'
         uses: actions/checkout@v6
         with:
           repository: ${{ env.UPSTREAM_REPO }}
@@ -187,14 +137,19 @@ jobs:
           path: build/upstream-v2
           fetch-depth: 1
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: build/upstream-v2/package.json
+
       - name: Heal V2 translation assets
         id: v2
-        if: inputs.lines != 'v1'
         run: |
           set -uo pipefail
+          set +e
           out="$(python3 scripts/autoheal_line.py --line v2 \
             --source build/upstream-v2 --cli "$PWD/dist/opencode-cli" \
             --max-files "${{ inputs.max_files || '4' }}")"; rc=$?
+          set -e
           echo "$out"
           echo "$out" | awk '/^OK /{print "ok="$2}' >>"$GITHUB_OUTPUT"
           echo "$out" | awk '/^SYNTAX /{print "syntax="$2}' >>"$GITHUB_OUTPUT"
@@ -238,7 +193,6 @@ jobs:
             echo "由 .github/workflows/opencode-cn-autoheal.yml 生成：确定性重锚 + 免费在线翻译，"
             echo "每条改动都用 opencode-cli apply --strict --min-match-rate 1 复核、并用 bun 校验过语法。"
             echo
-            echo "V1 上游 ${{ steps.v1tag.outputs.tag || '（本次未查）' }}：门禁 ok=${{ steps.v1.outputs.ok || 'n/a' }}"
             echo "V2 上游 ${{ steps.v2tag.outputs.tag || '（本次未查）' }}：门禁 ok=${{ steps.v2.outputs.ok || 'n/a' }}"
             echo
             echo "$changed" | sed 's/^/- /'
@@ -257,7 +211,7 @@ jobs:
 
       - name: Trigger the release pipeline with the healed assets
         # 只有真的推出了修复提交才 dispatch：否则每次巡检都会白触发两条发布流水线
-        # （V1 release 每天 2 次 41 2,14 UTC、V2 每天 1 次 23:23 UTC 定时，绿着就没必要催）。
+        # （V2 正式版和夜版都有定时任务，绿着就没必要催）。
         if: success() && steps.push.outputs.pushed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -265,11 +219,9 @@ jobs:
           set -uo pipefail
           # GITHUB_TOKEN 的 push 不触发 push 事件 workflow，所以显式 dispatch；
           # dispatch 出来的 run 以 main 最新提交为 sha，检出的就是修好的词表。
-          if [[ "${{ steps.v1.outputs.ok }}" == "true" ]]; then
-            gh workflow run release.yml --ref main || echo "::warning::V1 发布触发失败，等它自己的定时"
-          fi
           if [[ "${{ steps.v2.outputs.ok }}" == "true" ]]; then
-            gh workflow run opencode-cn-v2-nightly.yml --ref main || echo "::warning::V2 发布触发失败，等它自己的定时"
+            gh workflow run opencode-cn-v2-stable.yml --ref main || echo "::warning::V2 正式版发布触发失败，等它自己的定时"
+            gh workflow run opencode-cn-v2-nightly.yml --ref main || echo "::warning::V2 夜版发布触发失败，等它自己的定时"
           fi
 
       - name: Job summary
@@ -280,25 +232,22 @@ jobs:
             echo "| 项 | 值 |"
             echo "|---|---|"
             echo "| 产生修复提交 | ${{ steps.push.outputs.pushed == 'true' && '是' || '否' }} |"
-            echo "| V1 上游 / 门禁 / 语法 | ${{ steps.v1tag.outputs.tag || '-' }} / ${{ steps.v1.outputs.ok || '-' }} / ${{ steps.v1.outputs.syntax || '-' }} |"
             echo "| V2 上游 / 门禁 / 语法 | ${{ steps.v2tag.outputs.tag || '-' }} / ${{ steps.v2.outputs.ok || '-' }} / ${{ steps.v2.outputs.syntax || '-' }} |"
             echo ""
             echo "流程：门禁判定 → 确定性重锚 → 免费在线翻译补新文案 → 门禁复核 → bun 语法校验 → 提交 → dispatch 发布"
           } >>"$GITHUB_STEP_SUMMARY"
 
       - name: Open or update the tracking issue
-        if: always() && (failure() || steps.v1.outputs.rc == '1' || steps.v2.outputs.rc == '1')
+        if: always() && (failure() || steps.v2.outputs.rc == '1')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          tail_v1="${{ steps.v1.outputs.issue_tail }}"
           tail_v2="${{ steps.v2.outputs.issue_tail }}"
-          body="$(printf '自动修复未能把词表修回 100%%，需要人工看一眼。\n\n运行：[%s](%s/%s/actions/runs/%s)\n\n- V1 上游 `%s`：门禁 `%s`，语法 `%s`\n- V2 上游 `%s`：门禁 `%s`，语法 `%s`\n\n%s\n%s\n\n排查顺序：`scripts/autotranslate.py` 的 UNRESOLVED 日志 → 对应上游源码里的新文案 → 手工补一条锚点或跑 `python3 scripts/i18n_heur.py` 自测。\n' \
+          body="$(printf '自动修复未能把词表修回 100%%，需要人工看一眼。\n\n运行：[%s](%s/%s/actions/runs/%s)\n\n- V2 上游 `%s`：门禁 `%s`，语法 `%s`\n\n%s\n\n排查顺序：`scripts/autotranslate.py` 的 UNRESOLVED 日志 → 对应上游源码里的新文案 → 手工补一条锚点或跑 `python3 scripts/i18n_heur.py` 自测。\n' \
             "$GITHUB_RUN_ID" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
-            "${{ steps.v1tag.outputs.tag || '-' }}" "${{ steps.v1.outputs.ok || '-' }}" "${{ steps.v1.outputs.syntax || '-' }}" \
             "${{ steps.v2tag.outputs.tag || '-' }}" "${{ steps.v2.outputs.ok || '-' }}" "${{ steps.v2.outputs.syntax || '-' }}" \
-            "$tail_v1" "$tail_v2")"
+            "$tail_v2")"
           existing="$(gh issue list --label i18n-autoheal --state open --limit 1 --json number --jq '.[0].number // empty')"
           if [[ -n "$existing" ]]; then
             gh issue comment "$existing" --body "$body"
@@ -306,8 +255,8 @@ jobs:
             gh issue create --title "汉化自愈未能全绿（需人工确认）" --label i18n-autoheal --body "$body"
           fi
 
-      - name: Close the tracking issue when both lines are green
-        if: always() && success() && steps.v1.outputs.rc != '1' && steps.v2.outputs.rc != '1'
+      - name: Close the tracking issue when V2 is green
+        if: always() && success() && steps.v2.outputs.rc != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -318,15 +267,12 @@ jobs:
             gh issue close "$existing" --comment "自愈已恢复全绿（运行 #${GITHUB_RUN_ID}），自动关闭。"
           fi
 
-      - name: Fail loudly when a line is still red
+      - name: Fail loudly when V2 is still red
         if: always()
         run: |
           set -uo pipefail
-          bad=""
-          [[ "${{ steps.v1.outputs.rc }}" == "1" ]] && bad="${bad}V1 "
-          [[ "${{ steps.v2.outputs.rc }}" == "1" ]] && bad="${bad}V2"
-          if [[ -n "$bad" ]]; then
-            echo "::error::${bad} 词表修复后仍未达到 100%，已开 Issue 跟踪（下一小时会继续尝试，每轮最多 4 个文件）"
+          if [[ -n "${{ steps.v2.outputs.rc }}" && "${{ steps.v2.outputs.rc }}" != "0" ]]; then
+            echo "::error::V2 词表修复后仍未达到 100%，已开 Issue 跟踪（下一小时会继续尝试，每轮最多 4 个文件）"
             exit 1
           fi
-          echo "两条线全绿或本线未检查"
+          echo "V2 全绿或未检查"

@@ -1,0 +1,27 @@
+name: OpenCode V2 Stable
+
+on:
+  push:
+    paths:
+      - ".github/workflows/opencode-cn-v2-*.yml"
+      - "install.sh"
+      - "install.ps1"
+  schedule:
+    - cron: "41 2 * * *" # 每天 10:41（北京时间）
+  workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: 上游 V2 稳定 tag（留空取最新正式版）
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  stable:
+    uses: ./.github/workflows/opencode-cn-v2-build.yml
+    with:
+      channel: stable
+      upstream_ref: ${{ inputs.upstream_tag }}
+    secrets: inherit

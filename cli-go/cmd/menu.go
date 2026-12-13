@@ -150,11 +150,11 @@ func executeAction(action string) {
 
 	case "download":
 		runDownload()
+		return
 
 	case "deploy":
-		// 菜单中默认不创建快捷方式，或者可以增加子菜单询问
-		// 这里简化为不创建快捷方式，因为菜单操作通常是临时的
 		runDeploy(false)
+		return
 
 	case "package-all":
 		fmt.Println("\n▶ 打包六端 (Win/Mac/Linux x64/arm64)...")
@@ -211,6 +211,9 @@ func executeAction(action string) {
 		i18nDir, _ := core.GetI18nDir()
 		binDir, _ := core.GetBinDir()
 		deployDir, _ := getDeployDir()
+		if deployDir == "" {
+			deployDir = filepath.Join(homeDir, ".opencode-i18n", "bin")
+		}
 
 		fmt.Println("\n  [统一安装目录]")
 		fmt.Printf("    根目录: %s/.opencode-i18n/\n", homeDir)

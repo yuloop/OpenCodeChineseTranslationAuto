@@ -1,3 +1,5 @@
+> 本仓库只维护 OpenCode V2 简体中文汉化版；V1 已退役。汉化安装与发布说明见 [README.md](README.md)。
+
 <p align="center">
   <a href="https://opencode.ai">
     <picture>

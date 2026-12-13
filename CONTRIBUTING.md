@@ -114,50 +114,41 @@ chore: cleanup legacy scripts
 
 ## 版本管理
 
-版本号由 `cli-go/internal/core/version.go` 中的 `VERSION` 常量统一管理：
+V2 版本号跟随上游 `packages/cli/package.json`，不需要手动改版本号或创建发布 tag。正式版由稳定 tag 生成 `v2-cn-<version>`，dev 日更版固定使用 `v2-cn-nightly`。
 
-```go
-const VERSION = "8.6.0"
-```
-
-发布新版本时：
-1. 更新 `cli-go/internal/core/version.go` 中的 `VERSION` 常量
-2. 更新 `CHANGELOG.md` 添加版本说明
-3. 提交并打上对应的 git tag（如 `v8.2.0`）
-4. GitHub Actions 会自动触发构建并发布 Release
+`cli-go/internal/core/version.go` 的 `VERSION` 只管理源码构建工具自身，不代表 OpenCode V2 产品版本。
 
 ---
 
 ## CI/CD 工作流
 
-本项目使用 GitHub Actions 实现自动化构建：
+本项目只维护 OpenCode V2，V1 工作流与翻译自愈已退役。已有 V1 Release/tag 保留为历史记录。
 
-### Release (正式发布)
+### V2 正式版
 
-*   **文件**: `.github/workflows/release.yml`
+*   **文件**: `.github/workflows/opencode-cn-v2-stable.yml`
 *   **触发条件**:
-    *   Schedule: 每 30 分钟检测上游 `anomalyco/opencode` 新 release
-    *   Push: 推送 `v*` 格式的 Tag
-    *   Workflow Dispatch: 手动指定 `upstream_tag` 和 `release_tag`
-*   **产物**: 正式版 Release，包含三平台二进制文件
+    *   Schedule: 每天检查上游最新 `v2.x.y` 正式版
+    *   Workflow Dispatch: 手动指定 `upstream_tag`
+*   **产物**: `v2-cn-<version>` 正式 Release，包含 Linux x64 与 Windows x64 二进制
+
+### V2 dev 日更版
+
+*   **文件**: `.github/workflows/opencode-cn-v2-nightly.yml`
+*   **触发条件**:
+    *   Schedule: 每天检查上游 `dev` 最新 commit
+    *   Workflow Dispatch: 手动指定 `upstream_ref`
+*   **产物**: `v2-cn-nightly` prerelease，固定 tag 覆盖更新
+
+两条通道共用 `.github/workflows/opencode-cn-v2-build.yml`。Bun 版本跟随上游 `package.json`，翻译门禁失配只告警，Linux `serve` 冒烟和产物校验失败会阻止发布。
 
 ```bash
-# 检测上游最新 release 并构建（默认检测到新版本自动执行）
-# 手动触发构建指定版本
-gh workflow run release.yml -f upstream_tag=v1.18.2
+# 构建指定 V2 正式版
+gh workflow run opencode-cn-v2-stable.yml -f upstream_tag=v2.5.1
 
-# 手动触发并指定发布 tag
-gh workflow run release.yml -f upstream_tag=v1.18.2 -f release_tag=v1.18.2
+# 构建 dev 日更版
+gh workflow run opencode-cn-v2-nightly.yml -f upstream_ref=dev
 ```
-
-**构建逻辑：**
-
-1. Schedule 触发时检查 `anomalyco/opencode` 的最新 release tag
-2. 与本地记录的 tag 对比，有新 tag 时触发构建
-3. 构建完成后：
-   - 生成包含上游更新日志的 Release Notes
-   - 发布 tag（如 `v1.18.2`）
-   - 后续 schedule 检测到更新的 tag 时继续构建
 
 ---
 
