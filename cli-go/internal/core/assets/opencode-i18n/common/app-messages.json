@@ -9,8 +9,7 @@
     "title: \"Model cycle reverse\"": "title: \"模型反向循环\"",
     "title: \"Variant cycle\"": "title: \"变体循环\"",
     "title: \"Agent cycle\"": "title: \"智能体循环\"",
-    "title: \"Agent cycle reverse\"": "title: \"智能体反向循环\"",
-    "message: \"Failed to fork session\"": "message: \"分支会话失败\""
+    "title: \"Agent cycle reverse\"": "title: \"智能体反向循环\""
   },
   "note": "已移除不再存在于源代码中的条目: Updating to v（上游 v1.19.0 将更新对话框移至 component/dialog-update.tsx，见 dialogs/dialog-update.json）"
 }

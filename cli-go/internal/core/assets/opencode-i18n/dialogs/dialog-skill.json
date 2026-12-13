@@ -3,7 +3,6 @@
   "description": "Skills 选择对话框",
   "replacements": {
     "title=\"Skills\"": "title=\"技能\"",
-    "category: \"Skills\"": "category: \"技能\"",
-    "placeholder=\"Search skills…\"": "placeholder=\"搜索技能...\""
+    "\"Skills\"": "\"技能\""
   }
 }

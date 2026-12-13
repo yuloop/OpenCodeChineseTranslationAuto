@@ -608,7 +608,7 @@
       },
       {
         "rule": "components/command-panel.json",
-        "key": "\"Connect provider\"",
+        "key": "\"provider.connect\"",
         "status": "deferred",
         "from": "packages/tui/src/app.tsx",
         "to": "packages/tui/src/app.tsx",
@@ -3295,7 +3295,7 @@
       },
       {
         "rule": "dialogs/dialog-model.json",
-        "key": "return \"Select model\"",
+        "key": "\"Select model\"",
         "status": "kept",
         "from": "packages/tui/src/component/dialog-model.tsx",
         "to": "packages/tui/src/component/dialog-model.tsx",
@@ -3335,7 +3335,7 @@
       },
       {
         "rule": "dialogs/dialog-model.json",
-        "key": "title: \"Favorite\"",
+        "key": "\"Favorite\"",
         "status": "kept",
         "from": "packages/tui/src/component/dialog-model.tsx",
         "to": "packages/tui/src/component/dialog-model.tsx",
@@ -3650,7 +3650,7 @@
       },
       {
         "rule": "dialogs/dialog-skill.json",
-        "key": "category: \"Skills\"",
+        "key": "\"Skills\"",
         "status": "deferred",
         "from": "packages/tui/src/component/dialog-skill.tsx",
         "to": "packages/tui/src/component/dialog-skill.tsx",
@@ -4143,7 +4143,7 @@
       },
       {
         "rule": "routes/route-permission.json",
-        "key": "<text fg={theme.text}>Reject permission</text>",
+        "key": "<text fg={theme.text.base}>Reject permission</text>",
         "status": "deferred",
         "from": "packages/tui/src/routes/session/permission.tsx",
         "to": "packages/tui/src/routes/session/permission.tsx",
@@ -4152,7 +4152,7 @@
       },
       {
         "rule": "routes/route-permission.json",
-        "key": "<text fg={theme.textMuted}>Tell OpenCode what to do differently</text>",
+        "key": "<text fg={theme.text.muted}>Tell OpenCode what to do differently</text>",
         "status": "deferred",
         "from": "packages/tui/src/routes/session/permission.tsx",
         "to": "packages/tui/src/routes/session/permission.tsx",
@@ -4782,7 +4782,7 @@
       },
       {
         "rule": "dialogs/dialog-update.json",
-        "key": ": \"Update\"}",
+        "key": "\"Update\"",
         "status": "kept",
         "from": "packages/tui/src/component/dialog-update.tsx",
         "to": "packages/tui/src/component/dialog-update.tsx",
@@ -4892,7 +4892,7 @@
       },
       {
         "rule": "dialogs/dialog-update.json",
-        "key": "? \"Dismiss\" : \"Skip\"",
+        "key": "\"Skip\"",
         "status": "deferred",
         "from": "packages/tui/src/component/dialog-update.tsx",
         "to": "packages/tui/src/component/dialog-update.tsx",
@@ -4902,7 +4902,7 @@
       },
       {
         "rule": "dialogs/dialog-update.json",
-        "key": "? \"Upgrade\" : \"Update\"",
+        "key": ": \"Update\"",
         "status": "deferred",
         "from": "packages/tui/src/component/dialog-update.tsx",
         "to": "packages/tui/src/component/dialog-update.tsx",
@@ -5019,6 +5019,198 @@
       {
         "rule": "routes/route-session.json",
         "key": "view subagents",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "Page up",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "Page down",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "Line up",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "Line down",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "Half page up",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "Half page down",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "First message",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "components/inline-tools.json",
+        "key": "Last message",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Cancel permission rejection",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Confirm permission rejection",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Rejection reason",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Rejection actions",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Confirm rejection",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Cancel rejection",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Toggle permission fullscreen",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-permission.json",
+        "key": "Previous option",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/permission.tsx",
+        "to": "packages/tui/src/routes/session/permission.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Close sidebar",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Jump to latest",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Queued prompts",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Search queued prompts",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Leave shell mode before undoing a queued prompt",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Failed to undo pending prompt",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Find in session",
+        "status": "kept",
+        "from": "packages/tui/src/routes/session/index.tsx",
+        "to": "packages/tui/src/routes/session/index.tsx",
+        "basis": "auto-added-free-translate"
+      },
+      {
+        "rule": "routes/route-session.json",
+        "key": "Nothing to undo",
         "status": "kept",
         "from": "packages/tui/src/routes/session/index.tsx",
         "to": "packages/tui/src/routes/session/index.tsx",

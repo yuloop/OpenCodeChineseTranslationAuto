@@ -2,7 +2,6 @@
   "file": "packages/tui/src/ui/dialog-help.tsx",
   "description": "帮助对话框",
   "replacements": {
-    "Press {commandShortcut()} to see all available actions and commands in any context.": "按 {commandShortcut()} 查看所有可用的操作和命令。",
-    "<text fg={theme.selectedListItemText}>ok</text>": "<text fg={theme.selectedListItemText}>确定</text>"
+    "Press {commandShortcut()} to see all available actions and commands in any context.": "按 {commandShortcut()} 查看所有可用的操作和命令。"
   }
 }

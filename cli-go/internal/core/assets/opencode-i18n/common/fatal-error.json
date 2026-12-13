@@ -2,7 +2,6 @@
   "file": "packages/tui/src/component/error-component.tsx",
   "description": "致命错误界面",
   "replacements": {
-    "opencode crashed": "opencode 崩溃",
     "An unknown error occurred.": "发生了未知错误。",
     "An unexpected error stopped the session.": "意外错误导致会话中断。",
     "() => (copied() ? \"✓ Copied\" : \"Copy report\")": "() => (copied() ? \"✓ 已复制\" : \"复制报告\")",

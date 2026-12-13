@@ -2,13 +2,11 @@
   "file": "packages/tui/src/component/dialog-model.tsx",
   "description": "模型选择对话框",
   "replacements": {
-    "return \"Select model\"": "return \"选择模型\"",
     "\"Favorites\"": "\"收藏\"",
-    "category: \"Popular providers\"": "category: \"热门提供商\"",
-    "title: connected() ? \"Connect provider\" : \"View all providers\"": "title: connected() ? \"连接提供商\" : \"查看所有提供商\"",
     "\"Free\"": "\"免费\"",
     "(Favorite)": "(收藏)",
     "\"Recent\"": "\"最近\"",
-    "title: \"Favorite\"": "title: \"收藏\""
+    "\"Select model\"": "\"选择模型\"",
+    "\"Favorite\"": "\"收藏\""
   }
 }

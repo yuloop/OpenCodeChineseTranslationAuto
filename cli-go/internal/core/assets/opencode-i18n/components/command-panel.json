@@ -6,7 +6,6 @@
     "\"New session\"": "\"新建会话\"",
     "\"Switch model\"": "\"切换模型\"",
     "\"Switch agent\"": "\"切换智能体\"",
-    "\"Connect provider\"": "\"连接提供商\"",
     "\"View status\"": "\"查看状态\"",
     "\"Switch theme\"": "\"切换主题\"",
     "\"Toggle MCPs\"": "\"切换MCP\"",
@@ -15,7 +14,6 @@
     "\"Exit the app\"": "\"退出应用\"",
     "\"Toggle debug panel\"": "\"切换调试面板\"",
     "\"Toggle console\"": "\"切换控制台\"",
-    "\"Write heap snapshot\"": "\"写入堆快照\"",
     "\"Suspend terminal\"": "\"挂起终端\"",
     "\"Disable terminal title\"": "\"启用终端标题\"",
     "\"Enable terminal title\"": "\"禁用终端标题\"",
@@ -25,10 +23,7 @@
     "\"Unlock theme mode\"": "\"解锁主题模式\"",
     "\"Lock theme mode\"": "\"锁定主题模式\"",
     "\"View debug info\"": "\"查看调试信息\"",
-    "\"Copy worktree path\"": "\"复制工作树路径\"",
-    "\"Manage workspaces\"": "\"管理工作空间\"",
     "\"Switch model variant\"": "\"切换模型变体\"",
-    "\"Switch org\"": "\"切换组织\"",
     "\"Disable animations\"": "\"禁用动画\"",
     "\"Enable animations\"": "\"启用动画\"",
     "\"Disable file context\"": "\"禁用文件上下文\"",
@@ -37,9 +32,6 @@
     "\"Enable diff wrapping\"": "\"启用差异换行\"",
     "\"Disable paste summary\"": "\"禁用粘贴摘要\"",
     "\"Enable paste summary\"": "\"启用粘贴摘要\"",
-    "\"Disable session directory filtering\"": "\"禁用会话目录过滤\"",
-    "\"Enable session directory filtering\"": "\"启用会话目录过滤\"",
-    "\"Disable auto-approve permissions\"": "\"禁用自动批准权限\"",
-    "\"Enable auto-approve permissions\"": "\"启用自动批准权限\""
+    "\"provider.connect\"": "\"连接提供商\""
   }
 }
