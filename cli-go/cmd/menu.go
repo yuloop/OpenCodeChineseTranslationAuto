@@ -210,10 +210,7 @@ func executeAction(action string) {
 		opencodeDir, _ := core.GetOpencodeDir()
 		i18nDir, _ := core.GetI18nDir()
 		binDir, _ := core.GetBinDir()
-		deployDir, _ := getDeployDir()
-		if deployDir == "" {
-			deployDir = filepath.Join(homeDir, ".opencode-i18n", "bin")
-		}
+		deployDir := filepath.Join(homeDir, ".opencode-i18n", "bin")
 
 		fmt.Println("\n  [统一安装目录]")
 		fmt.Printf("    根目录: %s/.opencode-i18n/\n", homeDir)
