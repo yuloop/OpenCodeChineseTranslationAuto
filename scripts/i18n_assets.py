@@ -26,13 +26,17 @@ def log(msg: str) -> None:
 
 def asset_dir(repo: Path, source: Path) -> Path:
     """复刻 cli-go/internal/core/build.go 的 detectLayout：V1 优先（有 packages/opencode），
-    否则看 packages/cli/script/build.ts 里有没有 `--target=` 才认 V2，都不满足按 V1。"""
+    否则看 packages/cli/script/build.ts 有没有单目标构建能力才认 V2，都不满足按 V1。"""
     assets = repo / "cli-go" / "internal" / "core" / "assets"
     if (source / "packages" / "opencode").exists():
         return assets / V1_ASSETS
     v2_build = source / "packages" / "cli" / "script" / "build.ts"
-    if v2_build.is_file() and "--target=" in v2_build.read_text(encoding="utf-8", errors="replace"):
-        return assets / V2_ASSETS
+    if v2_build.is_file():
+        text = v2_build.read_text(encoding="utf-8", errors="replace")
+        # 上游 v2.1 起从 --target= 参数改成 OPENCODE_TARGET 环境变量；
+        # 只认前者会把新版 V2 判成 V1，让自愈改错资产目录（2026-12-13 实测）。
+        if "--target=" in text or "OPENCODE_TARGET" in text:
+            return assets / V2_ASSETS
     return assets / V1_ASSETS
 
 

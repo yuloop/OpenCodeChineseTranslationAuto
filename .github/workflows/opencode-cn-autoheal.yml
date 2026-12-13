@@ -184,6 +184,12 @@ jobs:
             echo "pushed=false" >>"$GITHUB_OUTPUT"
             exit 0
           fi
+          # V1 已退役：自愈只允许动 V2 资产与覆盖台账，出现 V1 改动直接失败而不是提交。
+          if git status --porcelain -- cli-go/internal/core/assets/opencode-i18n | grep -q .; then
+            echo "::error::自愈改到了已退役的 V1 资产目录，拒绝提交"
+            git checkout -- cli-go/internal/core/assets/opencode-i18n
+            exit 1
+          fi
           git config user.name "opencode-cn-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add cli-go/internal/core/assets cli-go/internal/core/i18n_v2_test.go

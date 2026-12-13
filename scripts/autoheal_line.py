@@ -25,6 +25,12 @@ from pathlib import Path
 import i18n_assets as A
 
 
+def changed_assets(repo: Path) -> set[str]:
+    proc = subprocess.run(["git", "-C", str(repo), "diff", "--name-only", "--", "cli-go/internal/core"],
+                          capture_output=True, text=True, check=False)
+    return {line for line in proc.stdout.splitlines() if line}
+
+
 def log(msg: str) -> None:
     print(f"[autoheal] {msg}", flush=True)
 
@@ -88,6 +94,16 @@ def main() -> int:
     if args.no_adds:
         cmd.append("--no-adds")
     subprocess.run(cmd, cwd=repo, check=False)
+
+    # 线别与资产目录必须一致：误改另一条线的词表既修不好门禁，也会污染已退役的 V1。
+    wrong = [path for path in changed_assets(repo)
+             if f"/assets/{A.V1_ASSETS if args.line == 'v2' else A.V2_ASSETS}/" in path]
+    if wrong:
+        subprocess.run(["git", "-C", str(repo), "checkout", "--", *wrong], check=False)
+        log(f"检测到误改 {'V1' if args.line == 'v2' else 'V2'} 资产，已回滚 {len(wrong)} 个文件")
+        print("OK false\nHEALED false\nSYNTAX n/a", flush=True)
+        print(f"ISSUE_TAIL {args.line.upper()} 自愈改到了错误的资产目录（已回滚，请检查布局探测）", flush=True)
+        return 1
 
     ok, summary = gate(args.cli, source, repo)
     log(f"{args.line.upper()} 修复后门禁：{summary or '（无输出）'} -> {'通过' if ok else '未通过'}")
