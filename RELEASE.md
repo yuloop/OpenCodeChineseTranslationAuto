@@ -29,6 +29,8 @@
 
 翻译失配是可接受的已知降级；二进制无法启动、版本不符或校验失败会阻止发布。
 
+自愈只修改 `cli-go/internal/core/assets/opencode-i18n-v2/`；若布局探测误判导致改动落到已退役的 V1 目录，工作流会回滚并失败，不会静默提交。
+
 ## 手动发布
 
 在 GitHub Actions 页面选择对应工作流 → **Run workflow**：
