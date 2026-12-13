@@ -2,7 +2,6 @@
   "file": "packages/tui/src/routes/session/index.tsx",
   "replacements": {
     " ${skill.name} ": " ${skill.name} ",
-    "${ctx.sessionID}:${props.part.time.created}:${props.part.id}": "${ctx.sessionID}:${props.part.time.created}:${props.part.id}",
     "Step interrupted": "Step interrupted",
     "agent-switched": "agent-switched",
     "assistant-footer": "assistant-footer",

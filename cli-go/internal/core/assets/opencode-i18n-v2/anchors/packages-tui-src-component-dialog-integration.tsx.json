@@ -22,7 +22,6 @@
     "message: \"Copied to clipboard\"": "message: \"已复制到剪贴板\"",
     "message: \"Could not open the browser. Copy the URL and continue manually.\"": "message: \"无法打开浏览器。请复制 URL 并手动继续。\"",
     "message: `Connected ${integration.name}`": "message: `已连接 ${integration.name}`",
-    "message: `Disconnected ${integration.name}`": "message: `已断开连接 ${integration.name}`",
     "message=\"Opening link…\"": "message=\"正在打开链接...\"",
     "message=\"Starting authorization…\"": "message=\"正在开始授权...\"",
     "message=\"Starting command…\"": "message=\"正在启动命令...\"",
@@ -47,6 +46,7 @@
     "{ title: \"Yes\", value: true as FormValue }": "{ title: \"是\", value: true as FormValue }",
     "closeLabel=\"esc close\"": "closeLabel=\"esc 关闭\"",
     "? \"copy code\" : \"copy link\"": "? \"复制代码\" : \"复制链接\"",
-    "title: \"open link\", key: \"enter\"": "title: \"打开链接\", key: \"enter\""
+    "title: \"open link\", key: \"enter\"": "title: \"打开链接\", key: \"enter\"",
+    "`Disconnected ${integration.name}`": "`已断开连接`"
   }
 }

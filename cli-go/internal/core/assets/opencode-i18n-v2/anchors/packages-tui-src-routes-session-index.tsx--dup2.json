@@ -1,6 +1,13 @@
 {
   "file": "packages/tui/src/routes/session/index.tsx",
   "replacements": {
-    "pending=\"Loading skill…\"": "pending=\"正在加载技能...\""
+    "Close sidebar": "关闭侧边栏",
+    "Jump to latest": "跳转至最新",
+    "Queued prompts": "排队提示",
+    "Page up": "向上翻页",
+    "Page down": "向下翻页",
+    "Line up": "排队",
+    "Line down": "下线",
+    "Half page up": "向上半页"
   }
 }
