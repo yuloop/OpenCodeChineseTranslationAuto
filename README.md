@@ -1,106 +1,114 @@
 # OpenCode CLI / TUI 简体中文自动构建
 
 [![CI](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/ci.yml/badge.svg)](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/ci.yml)
-[![Auto Release](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/release.yml/badge.svg)](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/release.yml)
+[![V2 Stable](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/opencode-cn-v2-stable.yml/badge.svg)](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/opencode-cn-v2-stable.yml)
+[![V2 Nightly](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/opencode-cn-v2-nightly.yml/badge.svg)](https://github.com/yuloop/OpenCodeChineseTranslationAuto/actions/workflows/opencode-cn-v2-nightly.yml)
 [![Latest Release](https://img.shields.io/github/v/release/yuloop/OpenCodeChineseTranslationAuto?label=最新版)](https://github.com/yuloop/OpenCodeChineseTranslationAuto/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## 汉化版与官方版差异
+## 维护范围
 
-和上游官方版（anomalyco/opencode）相比，本仓库做了以下改进与补充：
+本项目只维护 **OpenCode V2**，提供两条相互独立的发布线：
 
-| 维度 | 官方版（anomalyco/opencode） | 本仓库（汉化版） |
-|---|---|---|
-| 界面语言 | 已包含基础 zh-CN.json（19种语言） | 补充约 70 处终端交互翻译词条 |
-| 构建自动化 | 无 | 自动同步上游 Release → 构建+发布（每天 1 次） |
-| 一键安装 | 无 | install.sh / install.ps1 / install-preview.ps1 |
-| V2 汉化线 | 无 | 跟随上游 v2.x tag（当前 v2.2.7），每天 1 次自动构建 |
-| 发布平台 | 源码为主 | Linux x64 + Windows x64 便携二进制 |
-| 翻译门禁 | 无 | 100% 匹配门禁后才允许发布 |
-| upstream 追踪 | — | 每天 3 次检查上游、1 次检查官方 Release |
+| 通道 | 上游来源 | 本仓库 Release tag | 更新频率 |
+|---|---|---|---|
+| 正式版 | 最新 `v2.x.y` 稳定 tag | `v2-cn-<version>` | 每天检查一次 |
+| dev 日更版 | 上游 `dev` 最新提交 | `v2-cn-nightly`（prerelease） | 每天构建一次，仅在 commit 变化时更新 |
 
-> **版本线说明**：上游已把主线切到 v2.x（当前 v2.2.7），v1 线停在 v1.19.5 不再更新，所以本仓库的例行发布也分两条：`release.yml` 跟随上游 `releases/latest`（目前仍指向 v1.19.5，没有新版本时自动跳过构建），`opencode-cn-v2-nightly.yml` 跟随上游最新 v2.x tag。
+**V1 已退役**：不再构建、不再自动发布，也不再运行 V1 翻译自愈。已有 V1 Release 和 tag 保留作为历史记录。
 
 > 非官方项目，与 OpenCode 官方团队没有隶属关系。账号、模型配置和工作目录格式均沿用官方 OpenCode。
 
 ## 支持平台
 
-| 平台 | 汉化版 OpenCode | 管理工具 |
+| 平台 | 正式版 | dev 日更版 |
 |---|---:|---:|
-| Windows x64 |  |  |
-| Linux x64 / WSL x64 |  |  |
+| Windows x64 | ✅ | ✅ |
+| Linux x64 / WSL x64 | ✅ | ✅ |
 | Windows ARM64、macOS、Linux ARM64 | 暂未自动发布 | 暂未自动发布 |
 
 ## 快速安装
 
-### 正式版（跟随官方 Release）
+安装器会从所选 Release 的 `assets` 中唯一匹配对应平台的 V2 二进制，并使用 `SHA256SUMS` 校验后再安装。正式版和日更版安装目录不同，但都会提供 `opencode` 命令；同时安装时，实际生效的是 PATH 中排在前面的目录。
 
-安装的是 `opencode-cli` 管理工具；随后用它下载经过校验的汉化版 OpenCode。
+Linux 安装器需要 `jq`、`curl` 或 `wget`，以及 `sha256sum` 或 `shasum`。
 
-### Windows x64
+### 正式版（推荐）
+
+Windows x64：
 
 ```powershell
 irm https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAuto/main/install.ps1 | iex
 ```
 
-重新打开终端后：
-
-```powershell
-opencode-cli download
-opencode
-```
-
-### Linux x64 / WSL x64
+Linux x64 / WSL x64：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAuto/main/install.sh | bash
 ```
 
-重新打开终端后：
+重新打开终端后运行：
 
 ```bash
-opencode-cli download
 opencode
 ```
 
-### 实时预览版（dev 分支，每日多次更新）
+### dev 日更版
 
-> 预览版安装到独立目录（Linux ~/.opencode-i18n-preview、Windows %LOCALAPPDATA%\opencode-i18n-preview），与正式版互不影响。
+Windows x64：
 
 ```powershell
 powershell -Command "irm https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAuto/main/install-preview.ps1 | iex"
 ```
 
+Linux x64 / WSL x64：
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAuto/main/install.sh | bash -s -- --preview
 ```
 
+> 日更版安装到独立目录（Linux `~/.opencode-i18n-preview/bin`，Windows `%LOCALAPPDATA%\opencode-i18n-preview\bin`），不会覆盖正式版。重跑同一命令即可更新。
+
+### 指定版本
+
+```bash
+# Linux：安装指定正式版 tag
+curl -fsSL https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAuto/main/install.sh | bash -s -- --version v2-cn-2.5.1
+
+# Linux：安装指定日更版 tag
+curl -fsSL https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAuto/main/install.sh | bash -s -- --preview --version v2-cn-nightly
+```
+
+```powershell
+# Windows：安装指定正式版 tag
+& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAuto/main/install.ps1' -UseBasicParsing))) -Version v2-cn-2.5.1
+```
+
+旧版 `opencode-cli` 管理工具不再发布；已安装旧工具的用户请重新运行上面的 V2 安装脚本。
+
 ## 自动构建流程
 
 ```text
-官方 OpenCode Release
-        ↓ 定时检查（cron 见下表）
-检出精确 tag 的官方源码
-        ↓
-注入汉化翻译词条（100% 匹配门禁）
-        ↓
-构建 Linux x64 + Windows x64 二进制
-        ↓
-发布到 GitHub Releases
+正式版：上游最新 v2.x.y tag ──┐
+                            ├─ 注入 V2 中文 → 翻译门禁 → 构建 linux/windows
+dev 日更：上游 dev commit ──┘       → --version / PE / serve 冒烟 → SHA256SUMS → Release
 ```
+
+- 翻译门禁按 100% 目标统计；失配时在 Release 正文中明确告警，但不再阻断整个发布线。
+- Linux 产物必须通过 `--version` 和 `serve` 启动冒烟；Windows 产物在 Linux runner 上校验 PE 结构。
+- Bun 版本跟随上游根 `package.json` 的 `packageManager`，不再写死。
+- 正式版标记为 GitHub `Latest`；dev 日更版始终为 prerelease，不抢占 `Latest`。
 
 ### 定时频率（UTC，括号内为北京时间）
 
 | 流水线 | cron | 频率 |
 |---|---|---|
 | `opencode-cn-sync.yml`（同步上游 dev） | `5 6,14,22 * * *` | 每天 3 次（14:05 / 22:05 / 06:05） |
-| `release.yml`（跟随上游正式 Release） | `41 2 * * *` | 每天 1 次（10:41） |
-| `opencode-cn-autoheal.yml`（汉化自愈） | `25 3,15 * * *` | 每天 2 次（11:25 / 23:25） |
-| `opencode-cn-v2-nightly.yml`（V2 汉化构建） | `23 23 * * *` | 每天 1 次（07:23） |
+| `opencode-cn-v2-stable.yml`（V2 正式版） | `41 2 * * *` | 每天 1 次（10:41） |
+| `opencode-cn-autoheal.yml`（V2 汉化自愈） | `25 3,15 * * *` | 每天 2 次（11:25 / 23:25） |
+| `opencode-cn-v2-nightly.yml`（V2 dev 日更版） | `23 23 * * *` | 每天 1 次（07:23） |
 
-同一槽位若已有更早一轮跑过（含人工或本机兜底补跑），后到的定时运行会被 workflow 内的 `slot-guard` 自动取消，避免重复构建。
-
-本地修改文件：`packages/web/src/content/i18n/zh-CN.json`（+ 73 处词条）、`install.sh`、`install.ps1`、`install-preview.ps1`、`.github/workflows/*`
+同一通道的构建使用 concurrency 串行执行；定时任务发现正式版已通过新构建验证，或日更版已包含相同上游 commit 时跳过。工作流或安装脚本变更推送到 `main` 时，正式版会立即重建，用于迁移到新的安装方式。
 
 ## 许可证
 
