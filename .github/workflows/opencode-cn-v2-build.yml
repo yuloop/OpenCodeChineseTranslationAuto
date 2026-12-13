@@ -609,7 +609,10 @@ jobs:
       # 于是这里改用 gh CLI 自己重试 3 次（间隔 60s）；release 已存在时改为补传资产（--clobber）。
       - name: Publish release (gh CLI, retry on transient 403)
         env:
-          GH_TOKEN: ${{ github.token }}
+          # GITHUB_TOKEN can update an existing release but may be denied when it must
+          # create a new tag (the first v2-cn-nightly release). Reuse the repository's
+          # existing release credential; build and validation steps keep their own token.
+          GH_TOKEN: ${{ secrets.YU_TOKEN || secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.resolve.outputs.release_tag }}
           RELEASE_VERSION: ${{ needs.resolve.outputs.binary_version }}
           CHANNEL: ${{ needs.resolve.outputs.channel }}
