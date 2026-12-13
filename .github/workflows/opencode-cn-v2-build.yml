@@ -46,6 +46,7 @@ jobs:
       channel: ${{ steps.resolve.outputs.channel }}
       asset_tag: ${{ steps.resolve.outputs.asset_tag }}
       is_latest: ${{ steps.resolve.outputs.is_latest }}
+      web_required: ${{ steps.resolve.outputs.web_required }}
       release_tag: ${{ steps.resolve.outputs.release_tag }}
     steps:
       - id: resolve
@@ -56,11 +57,13 @@ jobs:
         run: |
           set -euo pipefail
           release_ready() {
-            local release="$1" linux="$2" windows="$3" prerelease="$4" sha="$5"
+            local release="$1" linux="$2" windows="$3" prerelease="$4" sha="$5" web="$6"
             [[ "$prerelease" == "true" || "$prerelease" == "false" ]] || return 1
+            [[ "$web" == "true" || "$web" == "false" ]] || return 1
             gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${release}" \
               --jq "(.draft == false) and (.prerelease == ${prerelease}) and
                     (.body | contains(\"linux serve 冒烟通过\")) and
+                    ((if \"${web}\" == \"true\" then (.body | contains(\"Rune Web 已内嵌\")) else true end)) and
                     ((if \"${sha}\" == \"\" then true else (.body | contains(\"${sha}\")) end)) and
                     ([.assets[].name] | sort == ([\"${linux}\", \"${windows}\", \"SHA256SUMS\"] | sort))" \
               2>/dev/null | grep -qx true
@@ -98,6 +101,13 @@ jobs:
             exit 1
           }
 
+          # 上游自 2026-12 起要求把 Rune Web 打进 V2 二进制；旧稳定版没有这个目录。
+          if gh api "repos/${UPSTREAM_REPO}/contents/packages/desktop/scripts/web.ps1?ref=${upstream_sha}" >/dev/null 2>&1; then
+            web_required=true
+          else
+            web_required=false
+          fi
+
           should_build=true
           if [[ "$CHANNEL" == "stable" ]]; then
             [[ "$tag" == "v${version}" ]] || {
@@ -112,7 +122,7 @@ jobs:
             latest_tag="$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name')"
             [[ "$tag" == "$latest_tag" ]] && is_latest=true
             if [[ "${{ github.event_name }}" == "schedule" ]] &&
-               release_ready "$release" "opencode-v2-${tag}-linux-x64" "opencode-v2-${tag}-windows-x64" false "" &&
+               release_ready "$release" "opencode-v2-${tag}-linux-x64" "opencode-v2-${tag}-windows-x64" false "" "$web_required" &&
                [[ "$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')" == "$release" ]]; then
                 should_build=false
                 echo "Release ${release} 已通过新构建验证且为 Latest，本次定时构建跳过"
@@ -124,7 +134,7 @@ jobs:
             build_channel="dev"
             is_latest=false
             if [[ "${{ github.event_name }}" == "schedule" ]] &&
-               release_ready "$release" "opencode-v2-nightly-linux-x64" "opencode-v2-nightly-windows-x64" true "$upstream_sha"; then
+               release_ready "$release" "opencode-v2-nightly-linux-x64" "opencode-v2-nightly-windows-x64" true "$upstream_sha" "$web_required"; then
               should_build=false
               echo "日更版已是上游 ${upstream_sha:0:12}，本次定时构建跳过"
             fi
@@ -139,15 +149,66 @@ jobs:
           echo "channel=$build_channel" >>"$GITHUB_OUTPUT"
           echo "asset_tag=$asset_tag" >>"$GITHUB_OUTPUT"
           echo "is_latest=$is_latest" >>"$GITHUB_OUTPUT"
+          echo "web_required=$web_required" >>"$GITHUB_OUTPUT"
           echo "release_tag=$release" >>"$GITHUB_OUTPUT"
           echo "上游: ${UPSTREAM_REPO}@${tag} = ${upstream_sha:0:12}；发布 tag: ${release}；需要构建: $should_build"
 
+  build-web:
+    name: Build Rune Web bundle (dev only)
+    needs: resolve
+    if: needs.resolve.outputs.should_build == 'true' && needs.resolve.outputs.web_required == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ needs.resolve.outputs.upstream_sha }}
+          path: build/upstream
+          fetch-depth: 1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: build/upstream/package.json
+      - name: Install Rust wasm target
+        working-directory: build/upstream/packages/desktop
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+      - name: Read wasm-bindgen version
+        id: bindgen
+        working-directory: build/upstream/packages/desktop
+        run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')" >>"$GITHUB_OUTPUT"
+      - name: Cache wasm-bindgen and Cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/upstream/packages/desktop/target
+          key: ${{ runner.os }}-rune-web-${{ hashFiles('build/upstream/packages/desktop/Cargo.lock') }}-bindgen-${{ steps.bindgen.outputs.version }}
+      - name: Install wasm-bindgen-cli
+        working-directory: build/upstream/packages/desktop
+        run: |
+          if ! wasm-bindgen --version 2>/dev/null | grep -qx "wasm-bindgen ${{ steps.bindgen.outputs.version }}"; then
+            cargo install wasm-bindgen-cli --version "${{ steps.bindgen.outputs.version }}" --locked
+          fi
+      - name: Build Rune Web
+        working-directory: build/upstream/packages/desktop
+        shell: pwsh
+        run: scripts/web.ps1 -NoServe -Out "$env:RUNNER_TEMP/web"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: opencode-v2-web-${{ needs.resolve.outputs.upstream_sha }}
+          path: ${{ runner.temp }}/web
+          if-no-files-found: error
+
   build-v2:
     name: Inject V2 zh-CN, build linux-x64 + windows-x64, publish release
-    needs: resolve
-    if: needs.resolve.outputs.should_build == 'true'
+    needs: [resolve, build-web]
+    if: needs.resolve.outputs.should_build == 'true' && (needs.build-web.result == 'success' || needs.build-web.result == 'skipped')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       # 1) 本仓：cli-go 工具链（V2 布局支持：自动探测 / --layout v2）+ V2 汉化资产
       - name: Checkout this repo (cli-go toolchain + V2 assets)
@@ -161,6 +222,13 @@ jobs:
           ref: ${{ needs.resolve.outputs.upstream_sha }}
           path: build/upstream
           fetch-depth: 1
+
+      - name: Download Rune Web bundle
+        if: needs.resolve.outputs.web_required == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: opencode-v2-web-${{ needs.resolve.outputs.upstream_sha }}
+          path: build/web
 
       # 3) 工具链：Go（构建 cli-go）+ 上游根 packageManager 指定的 Bun
       - uses: actions/setup-go@v6
@@ -269,6 +337,7 @@ jobs:
           OPENCODE_SOURCE_DIR: ${{ github.workspace }}/build/upstream
           OPENCODE_CHANNEL: ${{ needs.resolve.outputs.channel }}
           OPENCODE_VERSION: ${{ needs.resolve.outputs.binary_version }}
+          OPENCODE_WEB_DIR: ${{ needs.resolve.outputs.web_required == 'true' && format('{0}/build/web', github.workspace) || '' }}
           TAG: ${{ needs.resolve.outputs.asset_tag }}
         run: |
           set -euo pipefail
@@ -500,6 +569,7 @@ jobs:
           - 翻译门禁：\`apply --dry-run --strict --min-match-rate ${V2_MIN_MATCH_RATE}\` → ${gate}
           - 门禁结论：${{ steps.gate.outcome == 'success' && '达标（100%）' || '**未达标，仅提示未阻断发布**（措辞失配的条目保持英文，见正文末尾）' }}
           - 构建：linux-x64 + windows-x64 两平台（bun $(bun --version) + cli-go 工具链，注入/门禁只跑一遍、两平台共享）；linux \`--version\` = \`opencode v${VERSION}\`
+          - 界面资源：${{ needs.resolve.outputs.web_required == 'true' && 'Rune Web 已内嵌（由上游 dev 的 wasm 构建产物注入）' || '上游此版本无需 Rune Web' }}
           - 构建流水线：${RUN_URL}
 
           ### 中文落地验证（CI 实测）
