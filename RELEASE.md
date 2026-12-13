@@ -23,8 +23,9 @@
 3. 注入 `cli-go/internal/core/assets/opencode-i18n-v2/` 中的 V2 中文翻译。
 4. 运行翻译门禁并统计匹配率；失配写进 Release 正文，不阻断构建。
 5. 构建 Linux x64 与 Windows x64 二进制。
-6. Linux 校验精确版本号并启动 `serve`，探测 `/api/info`；Windows 校验 PE 头和 x64 架构。
-7. 校验中文落地，生成 `SHA256SUMS`，通过后才发布。
+6. 上游 `dev` 要求 Rune Web 时，先构建 `packages/desktop/apps/web` 的 wasm 资源并嵌入二进制；正式版若上游无此要求则跳过。
+7. Linux 校验精确版本号并启动 `serve`，探测 `/api/info`；Windows 校验 PE 头和 x64 架构。
+8. 校验中文落地，生成 `SHA256SUMS`，通过后才发布。
 
 翻译失配是可接受的已知降级；二进制无法启动、版本不符或校验失败会阻止发布。
 
