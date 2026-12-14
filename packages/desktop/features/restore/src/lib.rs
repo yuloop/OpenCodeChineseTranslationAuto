@@ -45,7 +45,7 @@ pub use draft_doc::{
 pub use host::RestoreHost;
 pub use parked::{
     ContextFile, DehydratedFile, Parked, ParkedFile, composer_holds, composer_parked,
-    draft_has_content, draft_parked, drop_shown_draft, land_upload, park_draft, park_shown_draft,
+    draft_has_content, draft_parked, drop_shown_draft, land_inline, land_upload, park_draft, park_shown_draft,
 };
 pub use persist::{draft_document_of, draft_documents, draft_tab_key, poll_persist_tick, poll_restore, poll_restore_debounced, poll_restore_now};
 pub use places::{Kept as KeptPlaces, flush_places, land_place, poll_places, restore_places};
@@ -184,8 +184,14 @@ pub fn restore_ui(host: &mut dyn RestoreHost, doc: &WindowDoc, server: &str) {
         }
     }
 
-    for tab in tabs.iter().filter(|t| !t.is_draft && (waiting || t.server != own)) {
-        preview::stash_boot_preview(host, &tab.server, &tab.id);
+    // Deferred launches (`waiting`) stash non-active background tabs' boot previews right after
+    // Frame 0 in `on_ready` (`stash_background_boot_previews`) before `storage::presented()` drops
+    // the boot packet, keeping Frame 0 O(1) in tab count while preserving instant tab switches.
+    // Non-deferred launches (headless `--live`, local server disabled) stash remote previews here.
+    if !waiting {
+        for tab in tabs.iter().filter(|t| !t.is_draft && t.server != own) {
+            preview::stash_boot_preview(host, &tab.server, &tab.id);
+        }
     }
 
     let sidebar = &layout_v["sidebar"];
@@ -239,6 +245,18 @@ pub fn restore_ui(host: &mut dyn RestoreHost, doc: &WindowDoc, server: &str) {
     }
     if host.storage_is_ready() {
         hydrate_restore(host);
+    }
+}
+
+/// Stashes raw boot-packet preview bytes for non-active open tabs right after Frame 0 presents
+/// (before `storage::presented()` drops the boot packet), keeping Frame 0 O(1) in tab count
+/// while preserving synchronous Frame-0 previews on tab switch.
+pub fn stash_background_boot_previews(host: &mut dyn RestoreHost) {
+    let own = ServerKey::sidecar();
+    let waiting = host.sidecar_launch_waiting();
+    let tabs = host.tabs();
+    for tab in tabs.iter().filter(|t| !t.is_draft && (waiting || t.server != own)) {
+        preview::stash_boot_preview(host, &tab.server, &tab.id);
     }
 }
 
@@ -556,6 +574,7 @@ pub fn show_draft(host: &mut dyn RestoreHost) -> bool {
     host.restore_mut().shown = key.clone();
     if let Some(next) = key.as_deref() {
         host.resume_queue_edit(next);
+        parked::deliver_parked_attachments(host, next);
     }
     true
 }

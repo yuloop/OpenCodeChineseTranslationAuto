@@ -118,6 +118,11 @@ fn react_heard(s: &mut App, h: &crate::events::Heard, motion_wanted: bool, need_
                 s.forget_session_queues(&ids);
                 crate::tabs::snooze::forget(s, &server, &ids);
                 moved = s.on_server_inbox_removed(&server, id, &ids, false, tx);
+                let closed_before = s.gestures.closed.entries().count();
+                s.gestures.closed.remove_on(&server, |cid| ids.iter().any(|d| d == cid));
+                if s.gestures.closed.entries().count() != closed_before {
+                    s.save_tabs();
+                }
                 if !moved {
                     let open_here = match &*s.route {
                         Route::Session { id: open, server: on } if *on == server => Some(open.clone()),
@@ -435,7 +440,10 @@ pub(crate) fn reply(s: &mut App, m: Incoming, tx: &mut Tx) -> bool {
                 || shown_here
                 || (cost_changed && s.shows_session_usage(&sid));
         }
-        Incoming::Children { sessions, .. } => return s.children_listed(sessions) || link_changed,
+        Incoming::Children { parent, sessions } => {
+            let changed = crate::shell::navigation::subagents::note(s, &parent, !sessions.is_empty());
+            return s.children_listed(sessions) || changed || link_changed;
+        }
         Incoming::Messages { session, messages } => {
             s.pages.sync.server_read(&session);
             if s.queue.starts.has(&session) {
