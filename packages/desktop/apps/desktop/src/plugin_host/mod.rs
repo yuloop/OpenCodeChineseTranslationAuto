@@ -15,7 +15,7 @@
 //!   version, its props, the theme and a stamp of what it read last time ([`cx::Dep`]); an
 //!   unchanged frame enters no VM.
 //! - **Host-kept state** ([`bridge::shared`]): each plugin's stores, what the app knows that
-//!   plugins ask about, and their images; processes ([`process`]) and background work ([`tasks`])
+//!   plugins ask about, and their images; processes (`opencode_plugin_runtime::process`) and background work ([`tasks`])
 //!   off the app's thread; icons and strings interned for Rune's `&'static` data ([`icons`]).
 
 pub mod aux_windows;
@@ -27,7 +27,6 @@ mod scopes;
 pub mod services;
 pub(crate) mod ui;
 
-#[cfg(not(target_arch = "wasm32"))] pub use opencode_plugin_runtime::process;
 pub use opencode_plugin_runtime::{catalogs, flyout, icons, images, machines, tasks};
 
 pub use bridge::{commands, console, cx, project_request, requests, server_sources, servers, stores};
@@ -70,8 +69,10 @@ pub use servers::{
     connect as connect_server, cover as server_cover, row as server_row, stage as servers_stage,
 };
 pub use sources::{Origin, Tier};
+#[cfg(not(target_arch = "wasm32"))]
+pub use surfaces::dialog_card;
 pub use surfaces::{
-    WindowSlotRender, dialog_card, dialog_view_in, draft_composer_after_slots, file_viewer, has_live_settings_section, has_running_slot, has_slot,
+    WindowSlotRender, dialog_view_in, draft_composer_after_slots, file_viewer, has_live_settings_section, has_running_slot, has_slot,
     home_main_slots, message_footer_slots, message_footer_version, message_menu_slots, pill_views, popover_view,
     settings_page, settings_page_actions, settings_page_icon, settings_page_ids, settings_page_key,
     settings_page_title, settings_pages, sidebar_footer_slots, sidebar_header_slots, sidebar_items, sidebar_section_slots, slot_with_orders, titlebar_items,
@@ -451,7 +452,7 @@ fn notify_picker_inner(app: &mut App, kind: crate::pickers::Kind, only_new: bool
         if only_new && already_running.contains(&app.plugins.list[i].manifest.id) {
             continue;
         }
-        let has_signal = app.plugins.list[i].half.signals.borrow().contains_key(&(vm, SIGNAL.to_owned()));
+        let has_signal = app.plugins.list[i].half.has_signal(vm, SIGNAL);
         if !has_signal {
             continue;
         }
@@ -548,9 +549,7 @@ pub fn server_event(app: &mut App, ty: &str, data: &std::sync::Arc<serde_json::V
 
 /// Every plugin field gives up the keyboard (the side region switched tabs).
 pub fn blur_fields(app: &mut App) {
-    for edit in app.plugins.editors.get_mut().values_mut() {
-        edit.focused = false;
-    }
+    app.plugins.editors.get_mut().blur_all();
 }
 
 /// Whether a plugin's field has the keyboard.
@@ -691,5 +690,5 @@ pub(super) fn mark(host: &PluginHost, now: f64) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use feature::{finish_app_quit, on_app_before_quit, on_host_window_closed};
-pub use feature::{PluginHostFeature, browser_import_site, dialog_key, popover_key, workspace_removed};
+pub use feature::{browser_import_site, finish_app_quit, on_app_before_quit, on_host_window_closed};
+pub use feature::{PluginHostFeature, workspace_removed};

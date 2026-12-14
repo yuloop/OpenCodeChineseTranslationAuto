@@ -20,9 +20,13 @@
 //!
 //! Written when the first reads land and as a window hides, closes or quits: never per event.
 
+use std::borrow::Cow;
+
+use opencode_kit::json::lenient::{KeyStr, LenientStr, LenientU64, drain_map, drain_seq, lenient_arms};
 use opencode_kit::model::{BrowserGrant, Project, SessionInfo};
 use rustc_hash::FxHashSet;
-use serde_json::{Value, json};
+use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde_json::{Value, json, value::RawValue};
 
 use crate::App;
 
@@ -60,16 +64,26 @@ pub(crate) fn restore(s: &mut App) -> bool {
     let crate::Source::Live { server, .. } = &*s.source else { return false };
     let server_base = server.base.clone();
     let (storage_key, server_id) = super::scope(&server_base, KEY);
-    let Some(saved) = crate::storage::json(GLOBAL, &storage_key)
-        .filter(|v| v["v"].as_u64() == Some(VERSION) && v["server"].as_str() == Some(server_id.as_str()))
+    let Some(raw) = crate::storage::text(GLOBAL, &storage_key) else {
+        return false;
+    };
+    let Some(saved) = parse_saved_list(&raw)
+        .filter(|p| p.v == Some(VERSION) && p.server.as_deref() == Some(server_id.as_str()))
     else {
         return false;
     };
-    let projects = opencode_kit::model::parse_projects(&saved["projects"]);
-    let mut sessions = opencode_kit::model::parse_sessions(&saved["sessions"]);
+    let Some(sessions_raw) = saved.sessions else {
+        return false;
+    };
+    let Ok(mut sessions) = SessionInfo::parse_sessions_bytes(sessions_raw.get().as_bytes()) else {
+        return false;
+    };
     if sessions.is_empty() {
         return false;
     }
+    let projects = saved
+        .projects
+        .map_or_else(Vec::new, |raw_projects| parse_projects_stream(raw_projects.get()));
     // A saved row says nothing about who holds the session's browser now.
     sessions.iter_mut().for_each(|x| x.browser = BrowserGrant::Unread);
     rune::marks::mark("state.list");
@@ -81,6 +95,107 @@ pub(crate) fn restore(s: &mut App) -> bool {
     s.sort_projects();
     s.launch.saved_list = Some(SavedList { sessions: ids });
     true
+}
+
+struct SavedListPayload<'de> {
+    v: Option<u64>,
+    server: Option<Cow<'de, str>>,
+    projects: Option<&'de RawValue>,
+    sessions: Option<&'de RawValue>,
+}
+
+/// Streams the top-level `rune.launch.list` object without building an outer `serde_json::Value`
+/// DOM, borrowing `"projects"` and `"sessions"` raw slices directly from the boot-packet `Arc<str>`.
+fn parse_saved_list(raw: &str) -> Option<SavedListPayload<'_>> {
+    struct V;
+    impl<'de> Visitor<'de> for V {
+        lenient_arms!(Option<SavedListPayload<'de>>, None);
+        fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+            drain_seq(seq)?;
+            Ok(None)
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut v = None;
+            let mut server = None;
+            let mut projects = None;
+            let mut sessions = None;
+            while let Some(KeyStr(key)) = map.next_key::<KeyStr<'de>>()? {
+                match &*key {
+                    "v" => v = map.next_value::<LenientU64>()?.0,
+                    "server" => server = map.next_value::<LenientStr<'de>>()?.0,
+                    "projects" => projects = Some(map.next_value::<&'de RawValue>()?),
+                    "sessions" => sessions = Some(map.next_value::<&'de RawValue>()?),
+                    _ => {
+                        map.next_value::<IgnoredAny>()?;
+                    }
+                }
+            }
+            Ok(Some(SavedListPayload { v, server, projects, sessions }))
+        }
+    }
+
+    let mut de = serde_json::Deserializer::from_str(raw);
+    let payload = de.deserialize_any(V).ok()??;
+    de.end().ok()?;
+    Some(payload)
+}
+
+/// Streams a saved `"projects"` array (or `{"data":[...]}`) one element at a time through
+/// `opencode_kit::model::parse_project` so per-project metadata, VCS, and sandbox stores populate
+/// identically while keeping peak DOM allocation to a single project entry.
+fn parse_projects_stream(raw: &str) -> Vec<Project> {
+    fn decode_seq<'de, A: SeqAccess<'de>>(mut seq: A) -> Result<Vec<Project>, A::Error> {
+        let mut out = Vec::with_capacity(seq.size_hint().unwrap_or(0));
+        while let Some(item) = seq.next_element::<Value>()? {
+            if let Some(project) = opencode_kit::model::parse_project(&item) {
+                out.push(project);
+            }
+        }
+        Ok(out)
+    }
+
+    struct ProjectSeq(Vec<Project>);
+    impl<'de> de::Deserialize<'de> for ProjectSeq {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            struct SeqV;
+            impl<'de> Visitor<'de> for SeqV {
+                lenient_arms!(ProjectSeq, ProjectSeq(Vec::new()));
+                fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+                    Ok(ProjectSeq(decode_seq(seq)?))
+                }
+                fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+                    drain_map(map)?;
+                    Ok(ProjectSeq(Vec::new()))
+                }
+            }
+            d.deserialize_any(SeqV)
+        }
+    }
+
+    struct RootV;
+    impl<'de> Visitor<'de> for RootV {
+        lenient_arms!(Vec<Project>, Vec::new());
+        fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+            decode_seq(seq)
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut out = Vec::new();
+            while let Some(KeyStr(key)) = map.next_key::<KeyStr<'de>>()? {
+                if &*key == "data" {
+                    out = map.next_value::<ProjectSeq>()?.0;
+                } else {
+                    map.next_value::<IgnoredAny>()?;
+                }
+            }
+            Ok(out)
+        }
+    }
+
+    let mut de = serde_json::Deserializer::from_str(raw);
+    match de.deserialize_any(RootV) {
+        Ok(projects) if de.end().is_ok() => projects,
+        _ => Vec::new(),
+    }
 }
 
 /// Keeps what the app's own server lists now, for the next launch. Only a list the server gave:

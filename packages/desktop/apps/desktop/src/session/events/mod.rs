@@ -24,7 +24,9 @@ pub mod stream;
 mod tool_progress;
 
 pub(crate) use edits::TranscriptEdits;
-pub(crate) use tool_progress::{RawPreparedTool, RawToolProgress, rc_heard_bytes};
+pub(crate) use tool_progress::{RawPreparedTool, RawToolProgress};
+#[cfg(feature = "perf-monitor")]
+pub(crate) use tool_progress::rc_heard_bytes;
 
 /// A stream message after `apply_shared`, for each window's `react`.
 pub enum Heard {
@@ -226,6 +228,7 @@ impl App {
     }
 
     /// An event this window alone hears (e.g. fixture playback): both steps here.
+    #[cfg(any(not(target_arch = "wasm32"), feature = "web-preview"))]
     pub(crate) fn apply_event(&mut self, ty: &str, data: &Value) -> bool {
         let Heard::Event(e) = self.apply_shared(Incoming::Event { ty: ty.to_owned(), data: data.clone() }) else { return false };
         self.react(&e)

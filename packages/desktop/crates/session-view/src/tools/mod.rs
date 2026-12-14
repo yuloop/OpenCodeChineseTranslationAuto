@@ -7,9 +7,7 @@
 
 mod chrome;
 pub use chrome::files_count;
-pub(crate) use chrome::{
-    ByteLruSlot, byte_lru_cache, byte_lru_cache_bytes, byte_lru_rest_trim, fifo_cache,
-};
+pub(crate) use chrome::{byte_lru_cache, byte_lru_cache_bytes, byte_lru_rest_trim, fifo_cache};
 pub mod codemode;
 mod console;
 mod details;
@@ -23,6 +21,8 @@ mod lists;
 mod log;
 pub mod media;
 pub(crate) mod plain;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod save;
 pub mod script;
 pub mod secret;
 

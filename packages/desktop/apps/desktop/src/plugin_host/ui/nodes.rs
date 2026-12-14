@@ -188,8 +188,8 @@ fn field(a: &mut NodeArgs) -> Result<El, String> {
     // The field draws its editor's text, caret and focus: the render runs again as they change.
     cx::read(cx::Dep::Editor(plugin.as_str().into(), index));
     cx::with_app(|app| {
-        let editors = app.plugins.editors.borrow();
-        let Some(edit) = editors.get(&(plugin.clone(), index)) else { return Ok(el()) };
+        let editors = rune::Tracked::untracked(&app.plugins).editors.borrow();
+        let Some(edit) = editors.get(&plugin, index) else { return Ok(el()) };
         if a.string("variant") == Some("filter") {
             return Ok(filter_field(a, edit, plugin, index, in_aux));
         }
@@ -419,7 +419,9 @@ impl FilterTarget {
             Self::Review => {
                 if let Some(sr) = app.kernel.slots.get_mut(&crate::review::REVIEW).sessions.get_mut(sid) {
                     sr.show(path);
-                    sr.tree.reveal(path, tx);
+                    if sr.tree.reveal(path, tx) {
+                        sr.bump_tree_rev();
+                    }
                 }
                 crate::review::request_missing_file_texts(app, sid);
             }
@@ -620,7 +622,7 @@ fn flyout_row(a: &mut NodeArgs) -> Result<El, String> {
     let plugin = cx::rendering();
     let expanded = plugin.as_ref().is_some_and(|plugin| {
         cx::read(cx::Dep::Flyout(plugin.clone()));
-        cx::with_app(|app| app.plugins.overlay.flyout_row(plugin) == Some(key.as_str())).unwrap_or(false)
+        cx::with_app(|app| rune::Tracked::untracked(&app.plugins).overlay.flyout_row(plugin) == Some(key.as_str())).unwrap_or(false)
     });
     let lead_icon = a.string("icon").map(str::to_owned);
     let menu_style = lead_icon.is_none();

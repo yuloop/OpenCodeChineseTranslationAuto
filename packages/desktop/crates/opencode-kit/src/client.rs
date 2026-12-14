@@ -45,7 +45,9 @@ mod sse;
 mod sse_reactor;
 #[cfg(not(target_arch = "wasm32"))]
 mod streams;
+mod transcription;
 mod upload;
+mod voice;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 mod wire;
@@ -64,7 +66,15 @@ pub use streams::verify as verify_streams;
 /// In a browser the page's own connection is the stream: nothing to verify.
 #[cfg(target_arch = "wasm32")]
 pub fn verify_streams() {}
+pub use transcription::{
+    TranscriptionModel, TranscriptionRequest, TranscriptionResult, encode_wav_pcm16_mono,
+    parse_transcription_models, parse_transcription_result,
+};
 pub use upload::UploadError;
+pub use voice::{
+    VoiceModelInfo, VoiceModels, VoiceSessionRequest, VoiceTransport, VoiceTransportInput,
+    VoiceTransportType, parse_voice_models, parse_voice_transport, voice_video_frame_event,
+};
 pub use wire::{EventLocation, FlagsOutcome, Incoming, PreparedToolEvent, Request, Ticket, TicketKind, Write};
 pub use worker::{SESSION_INDEX_LIMIT, SESSION_INDEX_PATH, connect, connect_with_idle};
 
@@ -628,5 +638,18 @@ impl Server {
         let mut out = self.pending_permissions(session).unwrap_or_default();
         out.extend(self.pending_forms(session).unwrap_or_default());
         out
+    }
+}
+
+/// Non-blocking approximate heap bytes retained by the native shared SSE reactor's active stream
+/// framing buffers and pending attach queue (`0` on `wasm32`).
+pub fn sse_reactor_estimated_bytes() -> usize {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        sse_reactor::estimated_bytes()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        0
     }
 }
