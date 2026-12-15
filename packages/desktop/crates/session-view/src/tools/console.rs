@@ -92,7 +92,7 @@ fn large_output_action_face(p: &Pal, partial: bool) -> El {
 fn large_output_excerpt(p: &Pal, knobs: &rune_knobs::Knobs, out: &str, shutting: bool) -> Option<El> {
     let Excerpt::Ends { first, last, .. } = Excerpt::new(out) else { return None };
     let (head, tail) = (super::plain::clean(first), super::plain::clean(last));
-    let excerpt = readable(p, text(format!("{head}\n…\n{tail}")).font(TOOL_CODE).color(p.muted).wrap_anywhere()).key("excerpt").w_full().pt(4.0);
+    let excerpt = readable(p, rune::el::text_fmt(format_args!("{head}\n…\n{tail}")).font(TOOL_CODE).color(p.muted).wrap_anywhere()).key("excerpt").w_full().pt(4.0);
     // The size and its action stay; only the excerpt folds away, with top padding inside
     // the slot so a zero-height closing wrapper leaves no flex gap behind.
     Some(crate::disclosure::body_slot(crate::disclosure::reveal(knobs, excerpt), shutting))
@@ -550,7 +550,7 @@ fn highlighted_code<S: TimelineHost>(p: &Pal, raw: &str, lang: &'static str, lim
         .virtual_rows_key_with(
             row_count,
             20.0 * VIRTUAL_CHUNK_LINES as f32,
-            |_: &S, i, emit| log::emit_index_key("", i, emit),
+            |_: &S, i, emit| opencode_ui::virtual_key::emit_index_key("", i, emit),
             move |_: &S, i| highlighted_chunk_row(&pal, &text_rc, &ends, &spans, i),
         )
         .virtual_rows_version(())
