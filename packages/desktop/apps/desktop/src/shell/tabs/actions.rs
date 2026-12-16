@@ -468,13 +468,13 @@ impl App {
         Some(draft)
     }
 
-    /// A start failed: session `id`'s tab turns back into draft `draft` in its place (the
-    /// promotion's rollback), or comes back at the end while its page is still showing.
-    pub(crate) fn demote_session(&mut self, id: &str, draft: &str, directory: &str) {
-        let back = Tab::draft(draft, directory);
-        match self.tabs.iter_mut().find(|t| t.id == id) {
+    /// A start failed: session `id`'s tab on `server` turns back into draft `draft` in its place
+    /// (the promotion's rollback), or comes back at the end while its page is still showing.
+    pub(crate) fn demote_session(&mut self, server: &opencode_kit::servers::ServerKey, id: &str, draft: &str, directory: &str) {
+        let back = Tab::draft(draft, directory).on(server.clone());
+        match self.tabs.iter_mut().find(|t| !t.is_draft() && t.server == *server && t.id == id) {
             Some(tab) => *tab = back,
-            None if self.route == Route::here(id.to_owned()) => self.tabs.push(back),
+            None if matches!(&*self.route, Route::Session { server: s, id: r } if s == server && r == id) => self.tabs.push(back),
             None => return,
         }
         self.save_tabs();
@@ -528,11 +528,13 @@ impl App {
         }
         for (server, id) in closed_sessions {
             crate::shell::memory_reclaim::on_tab_closed(self, &server, &id, shown, tx);
-            let still_open = self.tabs.iter().any(|t| !t.is_draft() && t.id == id)
-                || matches!(&*self.route, Route::Session { id: rid, .. } if rid == &id);
+            let still_open = self.tabs.iter().any(|t| !t.is_draft() && t.server == server && t.id == id)
+                || matches!(&*self.route, Route::Session { server: rsrv, id: rid } if *rsrv == server && rid == &id);
             if !still_open {
-                self.leave_session_queue_edit(&id);
-                self.hibernate_browser_tabs_for_session(&id);
+                crate::servers::runtime::with_server(self, &server, |s| {
+                    s.leave_session_queue_edit_local(&id);
+                });
+                self.hibernate_browser_tabs_for_session(&server, &id);
             }
         }
         tx.request_cold_trim();
@@ -613,7 +615,10 @@ impl App {
     pub(crate) fn reopen_closed(&mut self, target: Option<&str>, append: bool, tx: &mut Tx) {
         let visible: std::collections::BTreeSet<_> = crate::servers::registry::visible(self).into_iter().map(|e| e.key()).collect();
         let hidden = crate::projects::home::hidden();
-        let Some(entry) = self.gestures.closed.take_skip(&self.tabs, target, |e| hidden.contains(&e.tab.server) && !visible.contains(&e.tab.server)) else { return };
+        let sidecar_off = crate::servers::local_server_disabled();
+        let Some(entry) = self.gestures.closed.take_skip(&self.tabs, target, |e| {
+            (e.tab.server.is_sidecar() && sidecar_off) || (hidden.contains(&e.tab.server) && !visible.contains(&e.tab.server))
+        }) else { return };
         let (tab, uid) = self.insert_closed_entry(entry, append, true, true);
         if !append && self.animate_sidebar_tabs() { crate::tabs::strip_motion::mark_coming(self, &uid, tx); }
         // A draft comes back with what it held (its words and the rest stayed parked).
