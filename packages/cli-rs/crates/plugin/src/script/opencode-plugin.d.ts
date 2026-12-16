@@ -1611,6 +1611,9 @@ declare module "opencode:plugin" {
     options?: Record<string, unknown>
   }
 
+  /** How to read the gateway's model list: `openai` reads model IDs, `openrouter` also limits, modalities, tool and reasoning support and prices, `litellm` reads LiteLLM's `/v1/model/info`. */
+  export type ConfigProviderDiscoveryFormat = "openai" | "openrouter" | "litellm"
+
   export type ConfigProviderEncoded = {
     canonical?: ProviderID
     name?: string
@@ -1621,6 +1624,10 @@ declare module "opencode:plugin" {
     headers?: Record<string, string>
     body?: Record<string, unknown>
     identity?: string
+    discovery?: {
+      format: ConfigProviderDiscoveryFormat
+      path?: string
+    }
     models?: Record<string, ConfigModelEncoded>
   }
 
@@ -2746,6 +2753,7 @@ declare module "opencode:plugin" {
     experimental?: {
       speed?: ModelSpeed
       promotion?: ModelPromotion
+      defaultVariant?: string
     }
     time: {
       released: number

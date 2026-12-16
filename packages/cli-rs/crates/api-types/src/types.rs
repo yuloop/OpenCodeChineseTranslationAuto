@@ -5873,6 +5873,8 @@ pub struct ModelInfoExperimental {
     pub speed: Option<ModelSpeed>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub promotion: Option<ModelPromotion>,
+    #[serde(rename = "defaultVariant", default, skip_serializing_if = "Option::is_none")]
+    pub default_variant: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -14472,6 +14474,22 @@ pub struct ConfigProviderSettings {
     pub extra: IndexMap<String, Option<serde_json::Value>>,
 }
 
+literal_enum! {
+/// `Config.Provider.DiscoveryFormat`
+ConfigProviderDiscoveryFormat {
+    Openai => "openai",
+    Openrouter => "openrouter",
+    Litellm => "litellm",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ConfigEntryDocumentInfoProvidersValueDiscovery {
+    pub format: ConfigProviderDiscoveryFormat,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ConfigModelSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -14684,6 +14702,8 @@ pub struct ConfigEntryDocumentInfoProvidersValue {
     pub body: Option<IndexMap<String, serde_json::Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub identity: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discovery: Option<ConfigEntryDocumentInfoProvidersValueDiscovery>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub models: Option<IndexMap<String, ConfigEntryDocumentInfoProvidersValueModelsValue>>,
 }
