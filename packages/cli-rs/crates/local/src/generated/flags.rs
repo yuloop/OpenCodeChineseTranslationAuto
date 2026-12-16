@@ -21,7 +21,6 @@ pub const FLAGS: &[&str] = &[
     "opencode_api",
     "idle_compaction",
     "compaction_jobs",
-    "session_tools",
     "sqlite_fts",
     "portkey",
     "bifrost",
@@ -38,7 +37,6 @@ pub const FLAGS: &[&str] = &[
 pub const OPT_IN_ONLY: &[&str] = &[
     "todo",
     "codemode_wait",
-    "subagent_join",
     "env_secrets",
     "model_speeds",
     "idle_compaction",
