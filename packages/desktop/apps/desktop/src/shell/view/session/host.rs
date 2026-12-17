@@ -29,10 +29,11 @@ pub(super) fn resolve_fork_source<'a>(app: &'a App, session: &str, trigger_looku
         return Some(ForkSourceRef::Missing);
     }
     let srv = crate::servers::runtime::active(app);
+    let same = crate::servers::runtime::same_peer_key;
     let find = |id: &str| {
         app.session_untracked(id)
             .or_else(|| app.inbox_archived().iter().find(|a| a.id == id))
-            .or_else(|| app.kernel.slots.untracked(&crate::mentions::MENTIONS).found_session(srv, id))
+            .or_else(|| app.kernel.slots.untracked(&crate::mentions::MENTIONS).found_session_matching(srv, id, same))
     };
     if let Some(parent) = find(source_id) {
         return Some(ForkSourceRef::Known { id: source_id, title: &parent.title });
@@ -42,7 +43,7 @@ pub(super) fn resolve_fork_source<'a>(app: &'a App, session: &str, trigger_looku
     };
     if trigger_lookup
         && let Some(r) = requests
-        && app.kernel.slots.untracked(&crate::mentions::SESSION_REFS).mark_asked_with(source_id, |old| find(old).is_some())
+        && app.kernel.slots.untracked(&crate::mentions::SESSION_REFS).mark_asked_on(srv, source_id, |old| find(old).is_some(), same)
     {
         r.send(Request::Lookup(source_id.to_owned())).ok();
     }
@@ -247,9 +248,9 @@ impl session_view::TimelineHost for App {
         state::is_session_executing(self, session)
     }
     fn timeline_busy(&self, t: &Transcript) -> bool {
-        // Unified busy definition (`App::subtree_busy` / `App::session_busy`): covers server
+        // Unified busy definition (`App::timeline_live` / `App::session_busy`): covers server
         // running set (with `/api/session/active` retry and SSE overlay), queued/steered/compaction
-        // inbox work (`project-avatar-state.ts:98-114`), running or approval-waiting sub-agents,
+        // inbox work (`project-avatar-state.ts:98-114`), approval-waiting sub-agents,
         // and unsettled-turn fallback before `/api/session/active` syncs, while keeping settled
         // idle sessions idle (`message-timeline.tsx:468-483,549`, `turn-phase-machine.ts:57`).
         state::is_session_live(self, &t.session)
@@ -290,9 +291,6 @@ impl session_view::TimelineHost for App {
             [1, 0, 0] if task.is_some() => task.map(str::to_owned),
             [agents, scripts, shells] => Some(activity::summary(agents, scripts, activity::MediaCount::default(), shells).label),
         }
-    }
-    fn subagents_awaited(&self, session: &str) -> usize {
-        state::subagents_awaited(self, session)
     }
     fn session_revert(&self, session: &str) -> Option<&str> {
         self.session_untracked(session).and_then(opencode_kit::model::SessionInfo::revert)
@@ -588,6 +586,9 @@ impl session_view::TimelineHost for App {
     const HAS_CHIP_PREVIEW: bool = true;
     fn chip_preview(&self) -> Option<&session_view::session_chips::preview::ChipPreview> {
         Some(self.kernel.slots.get(&crate::app::CHIP_PREVIEW))
+    }
+    fn chip_preview_untracked(&self) -> Option<&session_view::session_chips::preview::ChipPreview> {
+        self.kernel.slots.try_untracked(&crate::app::CHIP_PREVIEW)
     }
     fn chip_preview_mut(&mut self) -> Option<&mut session_view::session_chips::preview::ChipPreview> {
         Some(self.kernel.slots.get_mut(&crate::app::CHIP_PREVIEW))

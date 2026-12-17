@@ -267,11 +267,6 @@ pub trait TimelineHost: Sized + 'static {
     fn session_waiting(&self, _session: &str) -> Option<working::Waiting> {
         None
     }
-    /// How many subagents alone keep session `session` live: its own turn has stopped and it
-    /// waits to hear back from them, which its status line says in place of Working.
-    fn subagents_awaited(&self, _session: &str) -> usize {
-        0
-    }
     /// Short description of the work an explicit background wait is watching.
     fn background_wait_detail(&self, _session: &str) -> Option<String> { None }
     fn session_revert(&self, _session: &str) -> Option<&str> { None }
@@ -494,6 +489,10 @@ pub trait TimelineHost: Sized + 'static {
     const HAS_CHIP_PREVIEW: bool = false;
     fn chip_preview(&self) -> Option<&session_chips::preview::ChipPreview> {
         None
+    }
+    /// Non-subscribing read for polls and hover/dismiss handlers.
+    fn chip_preview_untracked(&self) -> Option<&session_chips::preview::ChipPreview> {
+        self.chip_preview()
     }
     fn chip_preview_mut(&mut self) -> Option<&mut session_chips::preview::ChipPreview> {
         None
