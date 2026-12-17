@@ -2,7 +2,6 @@
   "file": "packages/tui/src/app.tsx",
   "replacements": {
     "compact": "compact",
-    "dummy": "dummy",
     "full": "full",
     "home": "home",
     "opencode.storybook": "opencode.storybook",
