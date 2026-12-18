@@ -5,11 +5,13 @@
 //! it from its group (pruning empty groups). Persisted globally in `opencode.global.dat` under
 //! `"navigation.pins"` in Desktop's exact JSON shape.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use opencode_i18n::t;
 use opencode_kernel::Slot;
 use opencode_kit::servers::ServerKey;
+use opencode_search::case_fold::lower_query;
 use rune::Tx;
 use serde_json::{Value, json};
 
@@ -414,11 +416,34 @@ impl PinsDoc {
     }
 
     pub fn next_name(&self) -> String {
-        let taken: BTreeSet<String> = self.groups().map(|g| g.name.trim().to_lowercase()).collect();
-        let count = self.groups().count();
+        let mut count = 0usize;
+        let taken: BTreeSet<Cow<'_, str>> = self
+            .groups()
+            .map(|g| {
+                count += 1;
+                lower_query(g.name.trim())
+            })
+            .collect();
+        let mut scratch = String::new();
+        let mut stack = [0u8; 64];
         for n in 1..=count + 1 {
             let candidate = t!("tabs.groups.unnamed", number = n);
-            if !taken.contains(&candidate.trim().to_lowercase()) {
+            let trimmed = candidate.trim();
+            let needle = if trimmed.is_ascii() && trimmed.len() <= stack.len() {
+                let len = trimmed.len();
+                stack[..len].copy_from_slice(trimmed.as_bytes());
+                stack[..len].make_ascii_lowercase();
+                std::str::from_utf8(&stack[..len]).unwrap_or(trimmed)
+            } else if trimmed.contains('Σ') {
+                // Contextual final sigma (`Σ` -> `ς` vs `σ`) requires whole-string lowercasing.
+                scratch = trimmed.to_lowercase();
+                scratch.as_str()
+            } else {
+                scratch.clear();
+                scratch.extend(trimmed.chars().flat_map(char::to_lowercase));
+                scratch.as_str()
+            };
+            if !taken.contains(needle) {
                 return candidate;
             }
         }
@@ -485,6 +510,11 @@ pub fn visible_in_group<'a>(s: &App, group: &'a PinGroup) -> Vec<&'a PinRef> {
     }
 }
 
+fn ref_visible(s: &App, r: &PinRef) -> bool {
+    !crate::servers::registry::is_hidden(s, &r.server)
+        && !crate::plugin_host::services::session::owners::is_hidden(s, &r.session_id)
+}
+
 /// Pinned items belonging to visible (non-hidden) servers (`visibleItems`,
 /// `packages/app/src/shell/titlebar/pinned-area.tsx:79-86`, `opencode#67520`).
 pub fn visible_items(s: &App) -> Vec<PinItem> {
@@ -492,16 +522,12 @@ pub fn visible_items(s: &App) -> Vec<PinItem> {
     let mut out = Vec::new();
     for item in &doc.items {
         match item {
-            PinItem::Session(r) if !crate::servers::registry::is_hidden(s, &r.server) && !crate::plugin_host::services::session::owners::is_hidden(s, &r.session_id) => {
+            PinItem::Session(r) if ref_visible(s, r) => {
                 out.push(PinItem::Session(r.clone()));
             }
             PinItem::Group(g) => {
-                let sessions: Vec<PinRef> = g
-                    .sessions
-                    .iter()
-                    .filter(|r| !crate::servers::registry::is_hidden(s, &r.server) && !crate::plugin_host::services::session::owners::is_hidden(s, &r.session_id))
-                    .cloned()
-                    .collect();
+                let sessions: Vec<PinRef> =
+                    g.sessions.iter().filter(|r| ref_visible(s, r)).cloned().collect();
                 if !sessions.is_empty() {
                     out.push(PinItem::Group(PinGroup { sessions, ..g.clone() }));
                 }
@@ -510,6 +536,21 @@ pub fn visible_items(s: &App) -> Vec<PinItem> {
         }
     }
     out
+}
+
+/// Zero-allocation check matching
+/// `visible_refs(s).iter().any(|r| r.server == *server && r.session_id == root)`.
+pub fn is_visible_pin(s: &App, server: &ServerKey, root: &str) -> bool {
+    let doc = &state(s).doc;
+    doc.items.iter().any(|item| match item {
+        PinItem::Session(r) => r.server == *server && r.session_id == root && ref_visible(s, r),
+        PinItem::Group(g) => g.sessions.iter().any(|r| {
+            r.server == *server
+                && r.session_id == root
+                && (!doc.collapsed.get(&g.id).copied().unwrap_or(false) || is_current(s, r))
+                && ref_visible(s, r)
+        }),
+    })
 }
 
 /// Visible pinned sessions in display order (used for ⌘1–9 numbering and keyboard tab stepping).

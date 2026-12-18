@@ -17,6 +17,7 @@ use opencode_kit::model::{effort_label, is_default_effort};
 use opencode_ui::palette::{Elevate as _, Pal};
 use opencode_ui::popover::{self as pop, LIST};
 use opencode_ui::style::UI;
+use opencode_ui::virtual_key::with_prefixed_key;
 use rune::{El, Icon, Span, Spring, Transition, Tx, col, el, icon, rich, row, text};
 use rune_theme_opencode::icons as ic;
 use rustc_hash::FxHasher;
@@ -228,7 +229,9 @@ fn memo_model_row<S: PickerHost>(
         .hash(&mut h);
     let inputs = ModelRowInputs { lit, selected, starred, mark, budget, effort };
     // `rune::memo` assigns its ID as the root element's key, preserving `option-*` lookups.
-    rune::memo(format!("option-{}", item.key), h.finish(), || model_row(s, p, item, inputs))
+    with_prefixed_key("option-", item.key.as_str(), |key| {
+        rune::memo(key, h.finish(), || model_row(s, p, item, inputs))
+    })
 }
 
 /// A model's row (`select-dialog.tsx:911-979`, `select-dialog.css:177-218`): its check slot, its

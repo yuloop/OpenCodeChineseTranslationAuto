@@ -19,7 +19,7 @@ use super::surfaces::{render_lazy, stamp_surface_deps};
 use crate::App;
 use crate::palette::Pal;
 use crate::panels::width::quantize_bucket;
-use crate::panels::{ClosedPanelTab, ClosedTabInfo, PanelLauncherDesc, PanelRegistration, PanelSessionCtx, PanelTabDesc, PanelViewCtx, SessionPane};
+use crate::panels::{ClosedPanelTab, ClosedTabInfo, PanelLauncherDesc, PanelRegistration, PanelSessionCtx, PanelTabDesc, PanelViewCtx, SessionPane, SessionTabs};
 use crate::plugin_host::icons::{intern, resolve};
 use crate::plugin_host::services::map;
 use crate::plugin_host::{Plugin, commands, cx, dormant, epoch};
@@ -330,16 +330,16 @@ pub(crate) fn needs_drag_bucket_commits(app: &App, pane: SessionPane) -> bool {
     if pane != SessionPane::Bottom && has_side_width_dep(app) { return true; }
     let Some(sid) = app.panel_session_id() else { return false };
     let side = app.kernel.slots.untracked(&crate::panels::SIDE);
-    let tabs = side.sessions.get(sid).map(|st| &st.tab_state.tabs);
+    let session = side.sessions.get(sid);
     if let Some(reg) = crate::panels::peek_resolved_side_region(side).filter(|reg| reg.session_id == sid) {
-        let empty = crate::panels::SessionTabs::default();
-        let active = reg.pane_active(pane, tabs.unwrap_or(&empty));
+        let tabs = if let Some(st) = session { &st.tab_state.tabs } else { SessionTabs::empty() };
+        let active = reg.pane_active(pane, tabs);
         if let Some(entry) = active.as_deref().and_then(|key| reg.entry(key)) {
             return entry.plugin != "file" || !rune::Tracked::untracked(&app.plugins).is_builtin_plugin("file");
         }
     }
-    tabs.is_some_and(|t| crate::panels::tabs::session_pane_tab(t, pane).is_some()
-        || t.all.iter().any(|k| crate::panels::tabs::session_tab_pane(t, k) == pane))
+    session.is_some_and(|st| crate::panels::tabs::session_pane_tab(&st.tab_state.tabs, pane).is_some()
+        || st.tab_state.tabs.all.iter().any(|k| crate::panels::tabs::session_tab_pane(&st.tab_state.tabs, k) == pane))
 }
 
 /// `app.side_width(laid_w)` quantized to 32 pt while a horizontal divider drag is
@@ -388,7 +388,7 @@ fn files_drag_width(app: &App, ctx: &PanelViewCtx, surface: &str) -> f32 {
         else { FilesWidth::Split }
     };
     // Read the live pane so a sibling's bucket cannot delay the 420 pt switch.
-    let _ = rune::memo::layout_with(&format!("pane-{}", ctx.pane.name()), move |r| mode(r[2]));
+    let _ = opencode_ui::virtual_key::with_prefixed_key("pane-", ctx.pane.name(), move |k| rune::memo::layout_with(k, move |r| mode(r[2])));
     let side = app.kernel.slots.untracked(&crate::panels::SIDE);
     let w = match ctx.pane {
         SessionPane::Bottom => side.laid_w.get() - app.sidebar_shown_w() - 16.0,
@@ -470,7 +470,7 @@ pub fn render(app: &App, p: &Pal, ctx: &PanelViewCtx) -> El {
         hash_json(nd, &mut ph);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    let _panel_slot = crate::surfaces::browser::view::begin_panel_render(ctx.pane, ctx.mobile);
+    let _panel_slot = crate::surfaces::browser::view::begin_panel_render(crate::surfaces::browser::pane_target(ctx.pane), ctx.mobile);
     #[cfg(not(target_arch = "wasm32"))]
     let track_surface = (ctx.visible && !ctx.mobile)
         .then(|| (plugins.renders.get(), crate::surfaces::browser::poll::begin_panel_surface_render()));
