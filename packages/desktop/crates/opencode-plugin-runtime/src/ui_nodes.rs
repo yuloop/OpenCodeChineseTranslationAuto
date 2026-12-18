@@ -102,29 +102,36 @@ pub fn base_nodes<S: 'static>(
     catalog_chord: fn(&str) -> Option<Chord>,
 ) -> Vec<HostNode> {
     vec![
-        node("frame", frame::<S>),
-        node("listbox", listbox::<S>),
-        node("option", option::<S>),
-        node("divider", divider),
-        node("icon", icon),
-        node("metric", metric),
+        node_fn("frame", frame::<S>),
+        node_fn("listbox", listbox::<S>),
+        node_fn("option", option::<S>),
+        node_fn("divider", divider),
+        node_fn("icon", icon),
+        node_fn("metric", metric),
         node("keybind", move |a| keybind(a, catalog_chord)),
-        node("button", button),
+        node_fn("button", button),
         node("iconButton", move |a| icon_button(a, command_chord)),
-        node("radio", radio),
-        node("checkbox", checkbox),
-        node("badge", data_display::badge),
-        node("loader", |a| Ok(Loader::new().size(a.number("size").unwrap_or(16.0) as f32).build(&kit(&p(a))))),
-        node("serverIndicator", server_indicator),
-        node("progressCircle", progress_circle),
-        node("progressBar", data_display::progress_bar),
-        node("segmented", controls::segmented),
-        node("tabs", controls::tabs),
-        node("collapsible", controls::collapsible::<S>),
-        node("slider", controls::slider::<S>),
-        node("table", data_display::table),
-        node("tree", data_display::tree),
+        node_fn("radio", radio),
+        node_fn("checkbox", checkbox),
+        node_fn("badge", data_display::badge),
+        node_fn("loader", |a| Ok(Loader::new().size(a.number("size").unwrap_or(16.0) as f32).build(&kit(&p(a))))),
+        node_fn("serverIndicator", server_indicator),
+        node_fn("progressCircle", progress_circle),
+        node_fn("progressBar", data_display::progress_bar),
+        node_fn("segmented", controls::segmented),
+        node_fn("tabs", controls::tabs),
+        node_fn("collapsible", controls::collapsible::<S>),
+        node_fn("slider", controls::slider::<S>),
+        node_fn("table", data_display::table),
+        node_fn("tree", data_display::tree),
     ]
+}
+
+fn with_props(name: &'static str, host: HostNode) -> HostNode {
+    match NodeKind::parse(name) {
+        Some(kind) => host.props(move |key| kind.props().get(key).is_some()),
+        None => host,
+    }
 }
 
 /// Contract node `name`, built by `build`, with the contract's props for it listed
@@ -132,11 +139,13 @@ pub fn base_nodes<S: 'static>(
 /// nor a standard prop is an error in debug builds and a warning in release, instead of being
 /// dropped without a word.
 pub fn node(name: &'static str, build: impl Fn(&mut NodeArgs) -> Result<El, String> + 'static) -> HostNode {
-    let host = HostNode::new(name, build);
-    match NodeKind::parse(name) {
-        Some(kind) => host.props(move |key| kind.props().get(key).is_some()),
-        None => host,
-    }
+    with_props(name, HostNode::new(name, build))
+}
+
+/// Non-generic [`node`] for plain function pointers and non-capturing closures so `HostNode::new`
+/// instantiates once instead of once per function item.
+pub fn node_fn(name: &'static str, build: fn(&mut NodeArgs) -> Result<El, String>) -> HostNode {
+    node(name, build)
 }
 
 fn p(a: &NodeArgs) -> Pal {
@@ -461,7 +470,11 @@ fn icon_button(a: &mut NodeArgs, command_chord: fn(&str) -> Option<Chord>) -> Re
         }
     }
     let b = focus(a, b);
-    Ok(if a.flag("disabled") { b.layer_opacity(0.5) } else { a.on_press(b, "onPress") })
+    Ok(if a.flag("disabled") {
+        b.disabled(true).layer_opacity(0.5)
+    } else {
+        a.on_press(b, "onPress")
+    })
 }
 
 fn radio(a: &mut NodeArgs) -> Result<El, String> {
@@ -607,21 +620,42 @@ fn server_indicator(a: &mut NodeArgs) -> Result<El, String> {
     let field = |k: &str| health.as_ref().map_or(&Data::Nil, |h| h.get(k));
     let slot = || row().w(6.0).h(14.0).center();
     if a.flag("auth") {
-        return Ok(slot().role("status").child(rune_icon(named_icon("lock"), 12.0).color(pal.icon_muted)));
+        return Ok(slot()
+            .role("status")
+            .label_static(opencode_i18n::t!("server.status.authentication"))
+            .child(rune_icon(named_icon("lock"), 12.0).color(pal.icon_muted)));
     }
     if a.flag("connecting") || *field("checking") == Data::Bool(true) {
-        return Ok(slot().role("status").child(Loader::new().size(12.0).build(&kit(&pal))));
+        return Ok(slot()
+            .role("status")
+            .label_static(opencode_i18n::t!("plugin.details.connecting"))
+            .child(Loader::new().size(12.0).build(&kit(&pal))));
     }
     if *field("incompatible") == Data::Bool(true) {
-        return Ok(rune_icon(named_icon("warning"), 16.0).color(pal.v1_icon_warning));
+        return Ok(rune_icon(named_icon("warning"), 16.0)
+            .color(pal.v1_icon_warning)
+            .role("status")
+            .label_static(opencode_i18n::t!("session.error.incompatible")));
     }
     // Desktop's v1 status colours, as the host's own server rows draw them.
-    let color = match field("healthy") {
-        Data::Bool(true) => widgets::status_ink(&pal, "connected"),
-        Data::Bool(false) => widgets::status_ink(&pal, "failed"),
-        _ => pal.icon_faint,
+    let (color, label) = match field("healthy") {
+        Data::Bool(true) => (
+            widgets::status_ink(&pal, "connected"),
+            opencode_i18n::t!("mcp.status.connected"),
+        ),
+        Data::Bool(false) => (
+            widgets::status_ink(&pal, "failed"),
+            opencode_i18n::t!("settings.server.switcher.unreachable"),
+        ),
+        _ => (pal.icon_faint, opencode_i18n::t!("common.unknown")),
     };
-    Ok(el().size(6.0, 6.0).my(3.5).radius(3.0).fill(color))
+    Ok(el()
+        .size(6.0, 6.0)
+        .my(3.5)
+        .radius(3.0)
+        .fill(color)
+        .role("status")
+        .label_static(label))
 }
 
 /// `ui.dialogHeader` (`dialog.css`): `dialog-header` 16 in, its `dialog-title-group`, and the

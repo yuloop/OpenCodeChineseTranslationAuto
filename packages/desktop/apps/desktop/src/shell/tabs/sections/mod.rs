@@ -72,6 +72,10 @@ pub struct Live {
     /// Whether `sections::list` is currently viewport-banded (so focus changes only bump
     /// `BAND_FOCUS` and trigger neighbor-window rebuilds when banding is active).
     pub banded: Cell<bool>,
+    /// Each drawn tab's place when the list last drew, by uid: its section's id, or empty when
+    /// it's in no section. A tab whose place changed outside a drag fades out and in rather than
+    /// flying (`sections::list`).
+    pub places: RefCell<HashMap<String, Box<str>>>,
     /// Whether the dragged tab is out past the horizontal tear-out threshold.
     tearing: Cell<bool>,
     rename_arm_deadline: Cell<Option<rune::time::Instant>>,
@@ -87,6 +91,7 @@ impl Default for Live {
             scroll_pos: Rc::new(Cell::new(ScrollPos::default())),
             focused_key: RefCell::new(None),
             banded: Cell::new(false),
+            places: RefCell::new(HashMap::new()),
             tearing: Cell::new(false),
             rename_arm_deadline: Cell::new(None),
         }
@@ -403,9 +408,9 @@ pub(crate) fn listed_uids(s: &App) -> Vec<String> {
 
 /// Reads the shared sections and the window's own row (from the boot packet at launch). With no
 /// shared sections yet, the first window to open adopts the ones it kept for itself before
-/// sections were shared. The old sidebar's groups become sections once (`old_groups`). Pre-`v: 2`
-/// rows are upgraded in place without hoisting sections above loose tabs. Another window's drafts
-/// stay in their sections: this one only lists its own.
+/// sections were shared. The old sidebar's groups and legacy `tabs.groups` become sections once
+/// (`old_groups`). Pre-`v: 2` rows are upgraded in place without hoisting sections above loose
+/// tabs. Another window's drafts stay in their sections: this one only lists its own.
 pub fn restore(s: &mut App) {
     let ns = opencode_storage::window_namespace(&s.window.id);
     let own = crate::storage::json(&ns, ROW);
@@ -414,11 +419,20 @@ pub fn restore(s: &mut App) {
     let saved = if adopted { own.as_ref() } else { shared.as_ref() };
     let mut doc = saved.map(Doc::from_json).unwrap_or_default();
     let old_groups = old_groups::convert(&mut doc);
+    let old_tab_groups = (!s.window.id.is_empty())
+        .then(|| old_groups::convert_tab_groups(&mut doc, &ns, &s.tabs))
+        .flatten();
+    let tab_groups_added = old_tab_groups.as_ref().is_some_and(|(_, added)| *added);
     let legacy = saved.is_some_and(|v| v["v"].as_u64() != Some(2));
-    if (adopted || legacy || old_groups.is_some()) && crate::attended() {
-        crate::storage::set_json(GLOBAL, ROW, &doc.to_json());
+    if crate::attended() {
+        if adopted || legacy || old_groups.is_some() || tab_groups_added {
+            crate::storage::set_json(GLOBAL, ROW, &doc.to_json());
+        }
         if let Some(old) = old_groups {
             old_groups::mark(old);
+        }
+        if let Some((old, _)) = old_tab_groups {
+            old_groups::mark_tab_groups(&ns, old);
         }
     }
     let uids: Vec<String> = s.tabs.iter().map(Tab::uid).collect();
@@ -433,6 +447,9 @@ pub fn restore(s: &mut App) {
     st.group_order = group_order;
     st.seen = uids;
     st.seen_tabs_ver.set(Some(tabs_ver));
+    if tab_groups_added && crate::attended() {
+        crate::windows::sync_sections(&s.window.id, &state(s).doc);
+    }
 }
 
 /// The window's tabs in `order` (uids); saved when `save` and anything moved.

@@ -39,6 +39,8 @@ mod tray;
 #[cfg(all(not(target_arch = "wasm32"), feature = "stories"))]
 pub(crate) mod tear_stories;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use close::app_handle_of;
 pub use open::{new_window, open_settings_window};
 pub use persistence::quit_saved;
 pub use settings_sync::{sync_color_scheme, sync_keep_service_running, sync_sections, sync_server_removed, sync_settings, sync_zoom};
@@ -504,10 +506,10 @@ pub fn any_focused() -> bool {
 
 /// Whether any window of the app currently holds OS focus.
 ///
-/// On macOS and Windows, `rune_notify::app_focused()` asks the OS directly. On Linux,
-/// `rune_notify::app_focused()` always returns `false` because Wayland has no process-wide
-/// foreground query, so we read the focus state tracked from each window's `on_focus` events.
-#[cfg(not(target_arch = "wasm32"))]
+/// On macOS, Windows, and `wasm32`, `rune_notify::app_focused()` asks the host directly (tab
+/// visibility and `document.hasFocus()` on web). On Linux, `rune_notify::app_focused()` always
+/// returns `false` because Wayland has no process-wide foreground query, so we read the focus
+/// state tracked from each window's `on_focus` events.
 pub(crate) fn app_focused(s: &App) -> bool {
     #[cfg(target_os = "linux")]
     {

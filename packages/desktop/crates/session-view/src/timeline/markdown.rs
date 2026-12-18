@@ -404,6 +404,7 @@ fn markdown_view_inner<S: TimelineHost>(
     };
     let hints = scan.map(row_height::TextScan::markdown_hints);
     let animate = crate::style::streaming_motion(s);
+    let heading_offset = std::cell::Cell::new(None);
     let media = std::cell::OnceCell::new();
 
     markdown_view_outlined(
@@ -493,6 +494,11 @@ fn markdown_view_inner<S: TimelineHost>(
                     wrap,
                     if whole { hints } else { None },
                     if whole { stream_key } else { None },
+                    heading_offset.get().unwrap_or_else(|| {
+                        let offset = crate::style::reply_heading_offset(src, streaming);
+                        heading_offset.set(Some(offset));
+                        offset
+                    }),
                 )
             },
             video_reply: &|render_seg| {

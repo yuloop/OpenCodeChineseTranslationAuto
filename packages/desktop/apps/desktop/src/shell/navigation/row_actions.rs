@@ -83,7 +83,7 @@ pub(crate) fn actions_clear(count: usize) -> f32 {
 }
 
 /// Desktop's `pin` glyph (`packages/ui/src/icons/catalog.ts`).
-static PIN: rune::Icon = rune::Icon {
+pub(crate) static PIN: rune::Icon = rune::Icon {
     name: "pin",
     view: 16.0,
     body: r#"<path d="M9.5 2.5L13.5 6.5M10.5 3.5L7.5 6.5H5.5L9.5 10.5V8.5L12.5 5.5M7.5 8.5L2.5 13.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>"#,
@@ -199,7 +199,6 @@ pub(crate) fn action_bar(p: &Pal, target: &ActionRow<'_>, actions: &[RowAction])
                     RowAction::Pin => {
                         let r = PinRef::new(srv.clone(), id.clone());
                         pins::update(s, |d| if pinned { d.unpin(&r) } else { d.pin(r) });
-                        super::list::hold_scroll(s, tx);
                     }
                     RowAction::MarkRead => {
                         let target = Target::on(&srv, &id, Spot::Row);
@@ -294,7 +293,6 @@ pub(super) fn open_session_menu(
             "pin" => {
                 let r = PinRef::new(srv.clone(), sid.clone());
                 pins::update(s, |d| if pinned { d.unpin(&r) } else { d.pin(r) });
-                super::list::hold_scroll(s, tx);
             }
             "pin-up" => super::pin_drag::move_by(s, &srv, &sid, -1),
             "pin-down" => super::pin_drag::move_by(s, &srv, &sid, 1),

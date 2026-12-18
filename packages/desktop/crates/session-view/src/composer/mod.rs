@@ -13,7 +13,7 @@ use opencode_kit::client::PathAttachment;
 use opencode_kit::model::Attachment;
 use rune::{
     Color, El, KeyEvent, MotionIntent, Shadow, Spring, SpringPair, TextEdit, TextStyle,
-    Transition, Tx, col, el, icon, row, spacer, text,
+    Transition, Tx, col, el, icon, spacer,
 };
 use rune_theme_opencode::icons as ic;
 
@@ -240,40 +240,6 @@ pub fn is_stop_shortcut(ev: &KeyEvent) -> bool { crate::keymap::Bind::Stop.match
 /// (`packages/app/src/shell/commands/keymap.ts`, `opencode#66179`).
 pub fn is_stop_shortcut_tx(ev: &KeyEvent, tx: &Tx) -> bool { crate::keymap::Bind::Stop.matches_tx(ev, tx) }
 
-/// Ghost toolbar button around any label: `button-v2` ghost-muted at size normal
-/// (`button.css:41-44, 247-283`), 28 tall with 6 pt corners and 11 in from its start. The chevron
-/// (`editor.tsx:1108`, `-ms-0.5 -me-1` on the 6 pt gap) sits 4 after the label and 7 in from the
-/// end, in `icon-icon-muted` (`icon-icon-base` while `open`). Its keyboard ring sits 2 inside it
-/// (`editor.css:70-73`).
-pub fn ghost_with(p: &Pal, key: &str, label: El, chevron: bool, open: bool) -> El {
-    let room = chevron;
-    row()
-        .key(key)
-        .role("button")
-        .h(28.0)
-        .pl(11.0)
-        .pr(if room { 7.0 } else { 11.0 })
-        .gap(4.0)
-        .center_y()
-        .radius(6.0)
-        .hover(p.hover)
-        .press(p.pressed)
-        .hover_motion(crate::style::INSTANT, crate::style::INSTANT)
-        .focus_inset(p)
-        .child(label)
-        .children(room.then(|| icon(&ic::CHEVRON_DOWN, 16.0).key("chevron").color(if open { p.icon } else { p.icon_muted }).opacity_motion(crate::style::INSTANT)))
-}
-
-/// The `/` between a provider and its model (`slash.css`): the neighbouring text's size and
-/// the page's 440 (`var(--font-weight-normal)` is never set), `icon-icon-faint`, 6 pt of space
-/// to its ink on each side.
-pub fn slash(p: &Pal, gap: f32) -> El {
-    // The margins less the glyph's side bearings (`margin-inline: -0.25px -0.34px`).
-    text("/").font(SLASH).color(p.icon_faint).ml((gap - 0.5).max(0.0) - 0.25).mr((gap - 0.5).max(0.0) - 0.34)
-}
-
-const SLASH: TextStyle = TextStyle::new(13.0, 440.0).lh(20.0).tracking(-0.04);
-
 /// Default `+` attach button at the start of the toolbar (`⌘U`). The pickers start 4 after it
 /// (`ms-1`), the toolbar's 2 pt gap and its own 2.
 pub fn attach_button<S: ComposerHost>(p: &Pal) -> El {
@@ -368,7 +334,17 @@ pub trait ComposerHost: TimelineHost {
     fn composer_paste_attachment(&mut self, _attachment: Attachment) -> bool { false }
     /// Whether the currently selected model accepts inline image attachments.
     fn composer_accepts_images(&self) -> bool { true }
-    /// Surfaces a toast when a pasted image is rejected (size limit or non-vision model).
+    /// Stages pathless clipboard image bytes as an uploaded path attachment when the selected model
+    /// cannot read images inline; returning `None` falls back to [`Self::composer_paste_rejected`].
+    fn composer_stage_pasted_image(
+        &mut self,
+        _mime: &str,
+        _ext: &str,
+        _bytes: &[u8],
+    ) -> Option<attachments::PasteOutcome> {
+        None
+    }
+    /// Surfaces a toast when a pasted image is rejected (size limit, or non-vision host without staging).
     fn composer_paste_rejected(&mut self, _title: &str, _description: &str) {}
     /// Files pasted from the clipboard (Finder's ⌘C); true when the host attached them.
     fn composer_paste_files(&mut self, _files: &[std::path::PathBuf]) -> bool { false }
@@ -390,7 +366,14 @@ pub trait ComposerHost: TimelineHost {
     /// The key of the suggestion row the composer's popover highlights (`@`, `/`), which the
     /// prompt names as its active descendant while focus stays in it.
     fn composer_active_option(&self) -> Option<String> { None }
-    fn composer_placeholder(&self) -> String { opencode_i18n::t!("ui.promptInput.placeholder.normal", slash = "/", at = "@") }
+    /// The key of the currently open composer suggestion listbox (`"mentions"`, `"directory"`, or
+    /// `"commands"`) while focus belongs to the prompt, even when the popup has zero matches.
+    fn composer_active_popup(&self) -> Option<&'static str> {
+        None
+    }
+    fn composer_placeholder(&self) -> String {
+        opencode_i18n::t!("ui.promptInput.placeholder.normal", slash = "/", at = "@")
+    }
     /// Optional inline plugin ghost text `(text, kind)` (`"suggestion" | "hint" | "status"`),
     /// hidden while IME composing and rendered without shifting composer layout height.
     fn composer_ghost_text(&self) -> Option<(&str, &str)> { None }
@@ -430,7 +413,6 @@ pub trait ComposerHost: TimelineHost {
         Vec::new()
     }
     fn composer_before_editor(&self, _p: &Pal) -> Option<El> { None }
-    fn composer_below_toolbar(&self, _p: &Pal) -> Option<El> { None }
     /// The height the composer holds while previews of other sizes replace its draft (Desktop's
     /// history list keeps the height it opened over, `editor.tsx:249`).
     fn composer_held_height(&self) -> Option<f32> { None }

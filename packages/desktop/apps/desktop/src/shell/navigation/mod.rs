@@ -146,7 +146,59 @@ pub struct NavState {
     pub(crate) reply_prune_stamp: std::cell::Cell<Option<ReplyPruneStamp>>,
     pub(crate) session_cache: std::cell::RefCell<source::SessionCache>,
     pub(crate) deferred_focus: std::cell::RefCell<DeferredFocus>,
+    pub(crate) placed: Placed,
     view_cache: std::cell::RefCell<Option<NavCached>>,
+    /// The list and route the last frame ended on (`list::settle_moves`).
+    settled: std::cell::RefCell<Option<(Rc<view_model::ListView>, crate::Route)>>,
+}
+
+/// The open session retained from a closed project (`source::collect_server`, `opencode#69108`).
+/// Stays `Nothing` whenever the open session is not inside a closed project so ordinary session
+/// switches never bump `NEW_NAV` and defeat `cached_view`'s selection fast path.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Placed {
+    #[default]
+    Nothing,
+    Session { server: ServerKey, id: String },
+}
+
+fn session_in_closed_project(s: &App, server: &ServerKey, id: &str) -> bool {
+    let here = crate::servers::runtime::active(s);
+    if server != here {
+        return s.checkout.with_parked_nav(server, |_, closed, _, _, _| !closed.is_empty()).unwrap_or(false);
+    }
+    let closed = rune::Tracked::untracked(&s.project_state.closed);
+    if closed.is_empty() {
+        return false;
+    }
+    let is_closed = |pid: &str| !pid.is_empty() && closed.iter().any(|c| c == pid);
+    let root = s.root_of(id);
+    let nav = s.kernel.slots.untracked(&NEW_NAV);
+    let cache = nav.view_cache.borrow();
+    let Some(prev) = cache.as_ref() else {
+        return true;
+    };
+    let mut key_buf = String::new();
+    let mut check = |sid: &str| {
+        let k = nav_key_in(&mut key_buf, here, sid);
+        prev.input.sessions.iter().find(|n| &*n.key == k).is_none_or(|n| n.project_id.as_deref().is_some_and(is_closed))
+    };
+    check(root) || (root != id && check(id))
+}
+
+/// Moves `Placed` when entering or leaving a session inside a closed project; `true` when changed.
+pub(crate) fn place_open(s: &mut App) -> bool {
+    let target = match rune::Tracked::untracked(&s.route) {
+        crate::Route::Session { server, id } if session_in_closed_project(s, server, id) => {
+            Placed::Session { server: server.clone(), id: id.clone() }
+        }
+        _ => Placed::Nothing,
+    };
+    if s.kernel.slots.untracked(&NEW_NAV).placed == target {
+        return false;
+    }
+    state_mut(s).placed = target;
+    true
 }
 
 /// Canonical session key used across navigation: `"<server>\0<session_id>"`.
@@ -676,11 +728,8 @@ pub fn cached_view(s: &App) -> (Rc<view_model::ViewInput>, Rc<view_model::ListVi
             next_input.selected = next_selected;
             let next_input = Rc::new(next_input);
             let next_list = Rc::new(
-                view_model::try_patch_selection(&prev.list, &prev.input, next_input.selected.as_deref()).unwrap_or_else(|| {
-                    let mut list = view_model::project(&next_input, nav_settings);
-                    list.relocated = view_model::relocated(&prev.list, &list);
-                    list
-                }),
+                view_model::try_patch_selection(&prev.list, &prev.input, next_input.selected.as_deref())
+                    .unwrap_or_else(|| view_model::project(&next_input, nav_settings, Some(&prev.list), pin_drag::dropped(s))),
             );
             prev.stamp = stamp;
             prev.route = next_route;
@@ -708,11 +757,8 @@ pub fn cached_view(s: &App) -> (Rc<view_model::ViewInput>, Rc<view_model::ListVi
             return (Rc::clone(&prev.input), Rc::clone(&prev.list));
         }
     }
-    let mut list = view_model::project(&input, nav_settings);
-    if let Some(prev) = nav_state.view_cache.borrow().as_ref() {
-        list.relocated = view_model::relocated(&prev.list, &list);
-    }
-    let list = Rc::new(list);
+    let prev = nav_state.view_cache.borrow().as_ref().map(|prev| Rc::clone(&prev.list));
+    let list = Rc::new(view_model::project(&input, nav_settings, prev.as_deref(), pin_drag::dropped(s)));
     *nav_state.view_cache.borrow_mut() = Some(NavCached {
         stamp,
         sessions_structural,

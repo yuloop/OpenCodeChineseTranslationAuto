@@ -249,16 +249,24 @@ pub fn surface(s: &App, p: &Pal, surface_id: u64, tab_id: u64, scale: f32) -> Op
                         tx.live_only();
                     }
                 })
-                .child(s.workspace_panes.browser.host.surface_el_with_read(
-                    "browser-surface",
-                    surface_id,
-                    tab.id,
-                    scale / zoom,
-                    zoom,
-                    |app: &App| &rune::Tracked::untracked(&app.workspace_panes.browser).host,
-                    |app: &mut App| &mut app.workspace_panes.browser.host,
-                    App::focus_browser_page,
-                ))
+                .child(
+                    s.workspace_panes
+                        .browser
+                        .host
+                        .surface_el_with_read(
+                            "browser-surface",
+                            surface_id,
+                            tab.id,
+                            scale / zoom,
+                            zoom,
+                            |app: &App| {
+                                &rune::Tracked::untracked(&app.workspace_panes.browser).host
+                            },
+                            |app: &mut App| &mut app.workspace_panes.browser.host,
+                            App::focus_browser_page,
+                        )
+                        .description_static(opencode_i18n::t!("rune.a11y.browser.leave")),
+                )
                 .children(ext_popup)
                 .children(comment_overlay)
                 .children(modal);
@@ -270,6 +278,13 @@ pub fn surface(s: &App, p: &Pal, surface_id: u64, tab_id: u64, scale: f32) -> Op
                 .fill(p.bg_base)
                 .children(bars)
                 .child(page_stack)
+                .on_magnify(move |app: &mut App, _: rune::MagnifyEvent, tx: &mut Tx| {
+                    rune::Tracked::untracked(&app.workspace_panes.browser)
+                        .host
+                        .reset_zoom_wheel(tab_id);
+                    tx.live_only();
+                    true
+                })
         }
     })
 }

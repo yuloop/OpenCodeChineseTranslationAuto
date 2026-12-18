@@ -1,19 +1,18 @@
 //! Session and draft row views, inline row actions, and session context menu for New navigation
 //! (`packages/app/src/shell/navigation/{row,row-actions}.tsx`, `opencode#67793`).
 
-use std::collections::HashSet;
-
 use opencode_feature_settings::new_navigation::RowAction;
 use opencode_i18n::t;
 use opencode_ui::focus::FocusExt;
 use opencode_ui::palette::Pal;
-use rune::{Color, El, GrowthSpec, TextStyle, Transition, Tx, col, el, icon, row, text};
+use rune::{Color, El, GrowthSpec, TextStyle, Tx, col, el, icon, row, text};
 use rune_theme_opencode::icons as ic;
 
 use super::row_actions::{ArchiveAction, ROW_END_PAD, STATUS_OVERHANG, actions_clear, inline_actions, open_session_menu, visible_action_count};
 use super::view_model::{DraftRow, NavServer, Row, Section, SectionHeading, SessionRow, Status, SubagentAction, SubagentMore, SubagentView};
 use crate::App;
 use crate::session_menu::{Spot, Target};
+use crate::view::sidebar::row_motion::{self, GLIDE};
 use crate::view::sidebar::section_head::{FADE, fade};
 use crate::view::{INSTANT, UI_MED};
 
@@ -45,7 +44,6 @@ pub(super) fn render_row(
     under_project: bool,
     under_server: bool,
     actions: &[RowAction],
-    fly: bool,
 ) -> El {
     let el = match r {
         Row::Draft(d) => render_draft_row(s, p, d, selected, pos, size),
@@ -65,17 +63,10 @@ pub(super) fn render_row(
             }
         }
     };
-    // A row that crosses between the pinned block and the list mounts under a new key: it flies
-    // from where it was drawn on the list's growth spring rather than fading out and in. A row
-    // that only changes section within the list (`!fly`) fades out in place and slides into its
-    // new slot as a new row does: flying, it drew at full height over the rows below while its
-    // new slot grew open and its old one held, so two rows sat on top of each other. Reduce
-    // Motion turns every move into Rune's short fade in place.
-    let el = el.transition(Transition::offset(0.0, -6.0).combined(Transition::opacity()));
-    if !fly {
-        return el;
-    }
-    el.matched(["nav-fly-", r.uid()].concat()).matched_crop().matched_motion(GrowthSpec::default().spring)
+    // Every move, between sections, to or from the pins, or a jump within a section, mounts the
+    // row under a new key: it fades out where it was and in where it lands, as Manual's rows do
+    // (`row_motion`), while its slots fold.
+    el.transition(row_motion::fade(*s.appearance_state.reduced_motion))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -87,30 +78,29 @@ pub(super) fn render_section_rows(
     shown: Shown,
     servers: &[NavServer],
     actions: &[RowAction],
-    relocated: &HashSet<String>,
 ) -> El {
     let under_project = matches!(sec.heading, Some(SectionHeading::Project { .. }));
     let under_server = matches!(sec.heading, Some(SectionHeading::Server { .. }));
     let size = sec.rows.len();
-    let mut list = col().w_full().gap(ROW_GAP).growth(GrowthSpec::default());
+    let mut list = col().w_full().gap(ROW_GAP).growth(GrowthSpec { spring: GLIDE, ..GrowthSpec::default() });
     for (idx, r) in sec.rows.iter().enumerate() {
         let next_depth = sec.rows.get(idx + 1).and_then(|n| match n {
             Row::Session(sr) => Some(sr.depth),
             Row::Draft(_) => None,
         });
-        let row_selected = selected == Some(r.selection_key());
-        let row_el = render_row(s, p, r, row_selected, next_depth, idx + 1, size, shown, servers, under_project, under_server, actions, !relocated.contains(r.uid()));
-        list = list.child(slot(el().key(["nav-slot-", r.uid()].concat()).w_full().child(row_el)));
+        let row_el = render_row(s, p, r, selected == Some(r.selection_key()), next_depth, idx + 1, size, shown, servers, under_project, under_server, actions);
+        list = list.child(slot(s, el().key(r.vkey(&sec.id)).w_full().child(row_el)));
     }
     list
 }
 
 /// A row's place in a growth stack (the list's virtual rows, the Running shelf). The row inside
-/// keeps its full height, so a row flying in arrives whole rather than cropped to a place that is
-/// still opening. The place folds open and shut on the flight's spring with no hold, so the place
-/// a flying row leaves closes as the one it heads for opens, and rows below stay still.
-pub(super) fn slot(wrap: El) -> El {
-    wrap.fold_glide(GrowthSpec::default().spring)
+/// keeps its full height, so a row fading in arrives whole rather than cropped to a place that is
+/// still opening. The place folds open and shut on `GLIDE` with no hold, so the place a row
+/// leaves closes as the one it lands in opens, and the rows between glide. A folding section's
+/// rows wipe shut or open as Manual's do (`row_motion::fold`).
+pub(super) fn slot(s: &App, wrap: El) -> El {
+    wrap.fold_glide(GLIDE).transition(row_motion::fold(*s.appearance_state.reduced_motion))
 }
 
 fn render_draft_row(s: &App, p: &Pal, d: &DraftRow, selected: bool, pos: usize, size: usize) -> El {
@@ -261,10 +251,11 @@ fn render_session_row(
     let marked = s.kernel.slots.get(&crate::session_menu::MENUS).on.as_ref() == Some(&target_mark);
     let muted = crate::session_menu::preferences::muted(&info.server, &info.id);
     let has_draft = crate::view::sidebar::pins::session_has_draft(s, &info.server, &info.id, selected);
-    let sel_key = format!("nav:{}", sr.session.key);
-    let multi_selected = crate::view::sidebar::selection::is_selected(s, &sel_key);
+    let (mut sel_buf, mut sel_ov) = ([0u8; 160], String::new());
+    let sel_key = stack_key(&mut sel_buf, &mut sel_ov, "nav:", &sr.session.key);
+    let multi_selected = crate::view::sidebar::selection::is_selected(s, sel_key);
     let hover_none = session_view::style::hover_none();
-    let age_label = design.shows_time().then(|| short_age(s.now_minute_ms(), info.activity));
+    let age = design.shows_time().then(|| AgeBucket::of(s.now_minute_ms(), info.activity));
     let project_ref = tile.then(|| session_project(s, sr)).flatten();
     let project_key = project_ref
         .as_deref()
@@ -279,7 +270,8 @@ fn render_session_row(
     } else {
         (0.0, false)
     };
-    let row_key = format!("nav-row-{}", sr.uid());
+    let (mut row_buf, mut row_ov) = ([0u8; 160], String::new());
+    let row_key = stack_key(&mut row_buf, &mut row_ov, "nav-row-", sr.uid());
     let heard = s.session_browser_heard(&info.server, &info.id);
     let row_ver = {
         use std::hash::{Hash, Hasher};
@@ -296,14 +288,14 @@ fn render_session_row(
             (sr.status, sr.depth, sr.subagents, sr.pinned, selected, sr.archived, sr.hidden_until_reply, ArchiveAction::for_row(sr)),
             (drag_offset.to_bits(), drag_lifted),
             (pos, size, under_project, under_server, marked, muted, has_draft, multi_selected, heard),
-            (design, actions, server_label.as_deref(), age_label.as_deref()),
+            (design, actions, server_label.as_deref(), age),
         )
             .hash(&mut h);
         h.finish()
     };
 
     let h = design.height();
-    let row_el = rune::memo(row_key.as_str(), row_ver, || {
+    let row_el = rune::memo(row_key, row_ver, || {
         let title = crate::tabs::tab_title(&info.title);
         // Reserve the trailing slot beside the status column; the title stays at its
         // usual depth when the last running subagent disappears.
@@ -322,7 +314,13 @@ fn render_session_row(
         let act_count = visible_action_count(&super::row_actions::ActionRow::of(sr), actions);
         // The actions take the status column's place, ending on it, and cover the time column
         // beside it; the title only gives way to whatever reaches past those.
-        let trail = 16.0 + if has_draft { 22.0 } else { 0.0 };
+        let mark = match sr.status {
+            Status::Idle if muted => Some(crate::view::sidebar::pins::muted_mark(p)),
+            st => status_mark(p, st),
+        };
+        // A draft takes the status column when there's no mark, as side tabs' rows do.
+        let draft_beside = has_draft && mark.is_some();
+        let trail = 16.0 + if draft_beside { 22.0 } else { 0.0 };
         let end_clear = (actions_clear(act_count) - STATUS_OVERHANG - trail - 6.0).max(0.0);
         let always_show_actions = act_count > 0 && (marked || hover_none);
         let hover_actions = act_count > 0 && !always_show_actions;
@@ -366,10 +364,6 @@ fn render_session_row(
         // Status sits in one column at the row's end, on the first line: the activity ring while
         // working, a dot when unread (blue), waiting on you (yellow) or failed (red), or the muted
         // bell. Every row reserves it; on hover the actions replace it and the time beside it.
-        let mark = match sr.status {
-            Status::Idle if muted => Some(crate::view::sidebar::pins::muted_mark(p)),
-            st => status_mark(p, st),
-        };
         let line1 = row()
             .key("line1")
             .w_full()
@@ -377,14 +371,17 @@ fn render_session_row(
             .center_y()
             .child(space)
             .child({
+                // Never shrinks: a long title squeezing it moved the title's end under the actions.
                 let trail = row()
                     .key("trail")
-                    .shrink()
-                    .min_w(0.0)
                     .gap(6.0)
                     .center_y()
-                    .children(has_draft.then(|| el().key("nav-row-draft").size(16.0, 16.0).center().child(crate::view::sidebar::pins::draft_mark(p))))
-                    .child(el().key("nav-row-status").size(16.0, 16.0).center().children(mark));
+                    .children(draft_beside.then(|| el().key("nav-row-draft").size(16.0, 16.0).center().child(crate::view::sidebar::pins::draft_mark(p))))
+                    .child(el().key("nav-row-status").size(16.0, 16.0).center().children(match mark {
+                        Some(mark) => Some(mark),
+                        None if has_draft => Some(crate::view::sidebar::pins::draft_mark(p)),
+                        None => None,
+                    }));
                 match () {
                     _ if always_show_actions => trail.opacity(0.0),
                     _ if hover_actions => trail.group_opacity(1.0, 0.0),
@@ -392,6 +389,7 @@ fn render_session_row(
                 }
             })
             .children(inline);
+        let age_label = age.map(AgeBucket::format);
         let line2 = design.second_line(p, &info.project_name, server_label.as_deref(), age_label.as_deref(), meta);
         let hidden = sr.hidden_until_reply.then(|| fade(text(t!("navigation.archived.hidden")).font(SUB_META).color(p.faint), SUB_META));
         let stack = col().grow(1.0).shrink().min_w(0.0).gap(design.line_gap()).child(line1).children(line2).children(hidden);
@@ -399,10 +397,10 @@ fn render_session_row(
             el().key("avatar").size(16.0, 16.0).center().child(crate::icons::badge(s, p, project_ref.as_deref(), &info.project_name))
         });
 
-        let (sel_press, sel_ctx) = (sel_key.clone(), sel_key);
+        let (sel_press, sel_ctx) = (sel_key.to_owned(), sel_key.to_owned());
         let uid_press = sr.uid().to_owned();
         let row_el = row()
-            .key(row_key.clone())
+            .key(row_key.to_owned())
             .role("button")
             .label(title)
             .focus_selected(selected)
@@ -501,24 +499,75 @@ fn pinned_drag(row_el: El, uid: &str, offset: f32, lifted: bool) -> El {
     if lifted {
         row_el.raise().offset_motion(rune::Anim::INSTANT)
     } else {
-        row_el.offset_motion(PIN_GLIDE)
+        row_el.offset_motion(GLIDE)
     }
 }
 
-/// The spring rows step aside on (`view/sidebar/sections` `GLIDE`).
-const PIN_GLIDE: rune::Spring = rune::Spring::new(0.26, 0.0);
+/// Formats `prefix + id` into a stack buffer, falling back to `overflow` only past 160 bytes.
+#[inline]
+pub(crate) fn stack_key<'a>(buf: &'a mut [u8; 160], overflow: &'a mut String, prefix: &str, id: &str) -> &'a str {
+    let len = prefix.len().saturating_add(id.len());
+    if let Some(dst) = buf.get_mut(..len) {
+        dst[..prefix.len()].copy_from_slice(prefix.as_bytes());
+        dst[prefix.len()..].copy_from_slice(id.as_bytes());
+        if let Ok(s) = std::str::from_utf8(dst) {
+            return s;
+        }
+    }
+    overflow.clear();
+    overflow.reserve(len);
+    overflow.push_str(prefix);
+    overflow.push_str(id);
+    overflow.as_str()
+}
 
-/// A row's age with no "ago": "now", then "5m", "2h", "3d", "2w", "4mo", "1y".
-pub(crate) fn short_age(now: i64, then: i64) -> String {
-    let s = (now - then).div_euclid(1000);
-    let (m, h, d) = (s.div_euclid(60), s.div_euclid(3600), s.div_euclid(86_400));
-    match () {
-        _ if s < 60 => t!("rune.navigation.age.now").into(),
-        _ if m < 60 => t!("rune.navigation.age.minutes", count = m),
-        _ if h < 24 => t!("rune.navigation.age.hours", count = h),
-        _ if d < 7 => t!("rune.navigation.age.days", count = d),
-        _ if d < 35 => t!("rune.navigation.age.weeks", count = d / 7),
-        _ if d / 30 < 12 => t!("rune.navigation.age.months", count = d / 30),
-        _ => t!("rune.navigation.age.years", count = (d / 365).max(1)),
+/// Quantized age bucket for a row's relative timestamp ("now", "5m", "2h", "3d", "2w", "4mo",
+/// "1y"). Depends solely on the floor-minute delta `(now - then).div_euclid(60_000)`; formatted with
+/// the active locale inside `rune::memo` so memo hits allocate nothing and stay invariant across
+/// minute ticks that format to the same label.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum AgeBucket {
+    Now,
+    Minutes(i64),
+    Hours(i64),
+    Days(i64),
+    Weeks(i64),
+    Months(i64),
+    Years(i64),
+}
+
+impl AgeBucket {
+    #[inline]
+    pub(crate) fn of(now: i64, then: i64) -> Self {
+        let m = (now - then).div_euclid(60_000);
+        let (h, d) = (m.div_euclid(60), m.div_euclid(1_440));
+        if m < 1 {
+            Self::Now
+        } else if m < 60 {
+            Self::Minutes(m)
+        } else if h < 24 {
+            Self::Hours(h)
+        } else if d < 7 {
+            Self::Days(d)
+        } else if d < 35 {
+            Self::Weeks(d / 7)
+        } else if d / 30 < 12 {
+            Self::Months(d / 30)
+        } else {
+            Self::Years((d / 365).max(1))
+        }
+    }
+
+    /// Formats the bucket with no "ago": "now", then "5m", "2h", "3d", "2w", "4mo", "1y".
+    pub(crate) fn format(self) -> String {
+        match self {
+            Self::Now => t!("rune.navigation.age.now").into(),
+            Self::Minutes(count) => t!("rune.navigation.age.minutes", count = count),
+            Self::Hours(count) => t!("rune.navigation.age.hours", count = count),
+            Self::Days(count) => t!("rune.navigation.age.days", count = count),
+            Self::Weeks(count) => t!("rune.navigation.age.weeks", count = count),
+            Self::Months(count) => t!("rune.navigation.age.months", count = count),
+            Self::Years(count) => t!("rune.navigation.age.years", count = count),
+        }
     }
 }
