@@ -126,7 +126,6 @@ impl PickerHost for App {
     }
     fn picker_model_opening(&mut self, tx: &mut Tx) {
         crate::model_prefs::ensure_loaded(self);
-        crate::plugin_host::notify_picker_opening(self, Kind::Model, tx);
         let dir = match &*self.route {
             Route::Session { id, .. } => self.session(id).map(|s| s.directory.clone()).filter(|d| !d.is_empty()),
             _ => Some(self.draft_dir().to_owned()).filter(|d| !d.is_empty()),
@@ -145,6 +144,7 @@ impl PickerHost for App {
         if !self.live() {
             return;
         }
+        crate::plugin_host::notify_picker_opening(self, Kind::Model, tx);
         // A valid list can still be incomplete while a provider starts or after upstream catalog
         // additions in a long-running desktop session. Route all picker-open refreshes (including
         // missing Integrations) through `picker_reads` so in-flight and failure cooldowns apply
@@ -558,6 +558,15 @@ impl App {
         {
             self.composer_ext.pickers.note_switched(session, model.clone());
         }
+    }
+
+    /// True while any prompt sent from this window is still awaiting pick-echo settlement.
+    #[inline]
+    pub(crate) fn has_sent_picks(&self) -> bool {
+        self.kernel
+            .slots
+            .try_untracked(&SENT_PICKS)
+            .is_some_and(|p| !p.0.is_empty())
     }
 
     /// The server has a prompt this window sent with a pick: the session runs with that edit, so
