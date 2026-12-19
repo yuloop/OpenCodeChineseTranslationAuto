@@ -16,7 +16,7 @@ pub mod overrides;
 pub mod sequence;
 pub mod view;
 
-pub use base::{KeybindRef, caps, label, sentence, types_plain_text_in_field};
+pub use base::{KeybindRef, caps, is_bare_escape, label, sentence, types_plain_text_in_field};
 pub use rune::Chord;
 pub use crate::keycap::{self, Size as KeycapSize, Tone as KeycapTone};
 pub use view::{LABEL, chips, keycaps};
@@ -351,7 +351,8 @@ fn table() -> Vec<Binding> {
         row(Dictate, "prompt.dictate", key!("rune.command.prompt.dictate"), Prompt, on("mod+shift+m")),
         // Composer submit and newline shortcuts; scoped so focused panes (terminal) keep Enter.
         scoped(Submit, "prompt.submit", key!("rune.command.prompt.submit"), Prompt, on("enter")),
-        scoped(Newline, "prompt.newline", key!("rune.command.prompt.newline"), Prompt, on("shift+enter")),
+        // Option+Shift+Return also inserts a newline on macOS; elsewhere it sends in place.
+        scoped(Newline, "prompt.newline", key!("rune.command.prompt.newline"), Prompt, on("shift+enter").on(Mac, "shift+enter, alt+shift+enter")),
         scoped(SubmitAlternate, "prompt.submit.alternate", key!("rune.command.prompt.submitAlternate"), Prompt, on("mod+enter, mod+shift+enter")),
         scoped(SubmitFirst, "prompt.submit.first", key!("session.queue.first"), Prompt, on("alt+enter")),
         scoped(SubmitInPlace, "prompt.submit.inPlace", key!("rune.command.prompt.submitInPlace"), Prompt, on("ctrl+enter").on(Windows, "alt+shift+enter").on(Linux, "alt+shift+enter")),

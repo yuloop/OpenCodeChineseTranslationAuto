@@ -10,27 +10,31 @@ mod cert;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use opencode_kernel::{Slot, StateSlots};
-use rune::{Tracked, Tx};
-
-use super::background::BgUiStamp;
-use super::browser::BrowserDormancy;
-use super::cadence::IdleActivity;
-use super::cert::{self as core_cert, CadenceCertKey, HistoryKey, PreambleCache, ScaleKey};
-use super::host::{BgPlanStatus, HostEpochs, TickCadenceHost, WakerTarget};
+use opencode_feature_tick_cadence::background::BgUiStamp;
+use opencode_feature_tick_cadence::browser::BrowserDormancy;
+use opencode_feature_tick_cadence::cadence::IdleActivity;
+use opencode_feature_tick_cadence::cert::{
+    self as core_cert, CadenceCertKey, HistoryKey, PreambleCache, ScaleKey,
+};
+use opencode_feature_tick_cadence::host::{BgPlanStatus, HostEpochs, TickCadenceHost, WakerTarget};
 #[cfg(not(target_arch = "wasm32"))]
-use super::host::{BrowserProbeMode, BrowserProbeOutcome};
-use super::inputs::{QuietStamp, SlashPollStamp, str_hash};
-use super::rpc::{LineRevealStamp, hash_pair};
-use super::second_clock::SecondClock;
+use opencode_feature_tick_cadence::host::{BrowserProbeMode, BrowserProbeOutcome};
+use opencode_feature_tick_cadence::inputs::{QuietStamp, SlashPollStamp, str_hash};
+use opencode_feature_tick_cadence::rpc::{
+    LINE_REVEAL_EARLY_WAKE_GUARD, LINE_REVEAL_MAX_ARMED_SPAN, LineRevealStamp, hash_pair,
+};
+use opencode_feature_tick_cadence::second_clock::SecondClock;
 #[cfg(not(target_arch = "wasm32"))]
-use super::skip_flags::SKIP_DIAG_VIEWER_QUIET;
-use super::skip_flags::{
+use opencode_feature_tick_cadence::skip_flags::SKIP_DIAG_VIEWER_QUIET;
+use opencode_feature_tick_cadence::skip_flags::{
     self, SKIP_DROPZONE_QUIET, SKIP_FILES_QUIET, SKIP_HISTORY_QUIET, SKIP_LAUNCH_QUIET,
     SKIP_LAYOUT_QUIET, SKIP_PANELS_QUIET, SKIP_PLUGINS_QUIET, SKIP_POPUP_QUIET,
     SKIP_TERMINAL_QUIET,
 };
-use super::timeline::{TimelineQuietInput, TimelineStamp};
+use opencode_feature_tick_cadence::timeline::{TimelineQuietInput, TimelineStamp};
+use opencode_kernel::{Slot, StateSlots};
+use rune::{Tracked, Tx};
+
 use crate::App;
 
 pub(crate) static NOW_MINUTE: Slot<Option<i64>> = Slot::new();
@@ -88,10 +92,11 @@ pub(crate) fn run_preamble(
     cache: &mut PreambleCache,
     s: &mut App,
     now: f64,
+    tx: &Tx,
     parked_wake_seq: &Arc<AtomicU64>,
     host_inbox_mail_seq: &Arc<AtomicU64>,
 ) -> bool {
-    core_cert::run_preamble(cache, s, now, parked_wake_seq, host_inbox_mail_seq)
+    core_cert::run_preamble(cache, s, now, tx, parked_wake_seq, host_inbox_mail_seq)
 }
 
 #[inline]
@@ -406,8 +411,7 @@ fn capture_timeline_quiet_input(s: &App, now: f64) -> TimelineQuietInput {
     let line_hold_due = Tracked::untracked(&s.timeline_fx.line_hold)
         .next_wake_due()
         .is_some_and(|due| {
-            now + super::rpc::LINE_REVEAL_EARLY_WAKE_GUARD >= due
-                || due - now > super::rpc::LINE_REVEAL_MAX_ARMED_SPAN
+            now + LINE_REVEAL_EARLY_WAKE_GUARD >= due || due - now > LINE_REVEAL_MAX_ARMED_SPAN
         });
     let disclosure_due = Tracked::untracked(&s.timeline_fx.expanded).has_due_timer(now);
     let busy = line_hold_due
@@ -620,11 +624,12 @@ impl TickCadenceHost for App {
     fn sync_preamble(
         &mut self,
         now: f64,
+        tx: &Tx,
         scale: &mut Option<(ScaleKey, f32)>,
         history: &mut Option<HistoryKey>,
         last_clock_sec: &mut Option<i64>,
     ) -> bool {
-        cert::sync_preamble(self, now, scale, history, last_clock_sec)
+        cert::sync_preamble(self, now, tx, scale, history, last_clock_sec)
     }
 
     #[cfg(not(target_arch = "wasm32"))]

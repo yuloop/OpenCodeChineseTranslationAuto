@@ -20,8 +20,10 @@ use crate::view::{INSTANT, UI_MED};
 mod design;
 mod items;
 mod nesting;
+mod pinned;
 
 pub(crate) use design::{Design, LINE_GAP, Shown, TWO_LINE_H};
+pub(crate) use pinned::PinDetails;
 use items::{SUB_META, session_project, status_mark};
 use nesting::{Nesting, guides, nesting_of, row_start, stem};
 
@@ -433,6 +435,10 @@ fn render_session_row(
                     }
                     if crate::view::sidebar::selection::handle_press(s, &sel_press, tx) {
                         return;
+                    }
+                    // Opening a hidden session shows it again, as opening it from search does.
+                    if archive_action == ArchiveAction::ShowAgain {
+                        super::hide::unhide(s, &srv_open, &id_open);
                     }
                     use crate::session_menu::SessionMenuHost as _;
                     s.open_session(&srv_open, &id_open, tx);
