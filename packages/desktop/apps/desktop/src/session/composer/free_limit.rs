@@ -7,7 +7,7 @@
 //! never locks the composer.
 
 #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
-mod prompt_folds_split;
+mod split;
 
 use opencode_ui::focus::FocusExt;
 
@@ -185,12 +185,8 @@ impl Feature<App> for FreeLimitFeature {
 
     fn register(&self, builder: &mut KernelBuilder<App>) {
         builder.register_slot(&FREE_LIMIT);
-        // Hosted here because `FreeLimitFeature` is registered unconditionally on `wasm32` in `kernel.rs:244` with no new poll system.
         #[cfg(all(target_arch = "wasm32", rune_wasm_split))]
-        {
-            builder.add_setup("prompt_folds.waker", prompt_folds_split::setup_waker);
-            builder.add_close("prompt_folds.close", prompt_folds_split::on_close);
-        }
+        builder.add_setup("status_toasts.waker", split::setup_waker);
     }
 }
 
