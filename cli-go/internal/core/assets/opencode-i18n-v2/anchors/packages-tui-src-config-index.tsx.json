@@ -29,7 +29,6 @@
     "description: \"Diff layout; 'auto' selects a layout from the available width\"": "description: \"差异布局;'auto' 按可用宽度选择布局\"",
     "description: \"Diff presentation settings\"": "description: \"差异展示设置\"",
     "description: \"Update the terminal window title\"": "description: \"更新终端窗口标题\"",
-    "\"Copy text manually, or on selection to the clipboard ('select'), the primary selection for middle-click paste ('primary'), or both\"": "\"手动复制文本，或选中后复制到剪贴板（'select'），或复制主选区供中键粘贴（'primary'），或两者都做\"",
     "description: \"Terminal integration settings\"": "description: \"终端集成设置\"",
     "description: \"Include the active editor file or selection as prompt context\"": "description: \"将当前编辑器文件或选区作为提示上下文\"",
     "description: \"Display large pastes as compact placeholders or full text\"": "description: \"将大段粘贴显示为紧凑占位符或全文\"",
