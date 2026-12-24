@@ -21705,13 +21705,7 @@
               "full_codemode": {
                 "type": "boolean"
               },
-              "subagent_join": {
-                "type": "boolean"
-              },
               "codemode_repl": {
-                "type": "boolean"
-              },
-              "codemode_shell_timeout": {
                 "type": "boolean"
               },
               "codemode_agents": {
