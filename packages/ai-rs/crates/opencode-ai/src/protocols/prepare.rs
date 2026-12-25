@@ -215,9 +215,66 @@ pub fn withdrawn_tools(before: &[ToolEntry], after: &[ToolEntry]) -> Vec<String>
         .collect()
 }
 
+/// Deduplicate sibling tool entries by `(type, name)` in `request.tools` and every
+/// `Message::System` `tools.add`, recursively into namespaces.
+///
+/// Mirrors JS `new Map(tools.map(t => [`${t.type}:${t.name}`, t])).values()`: the last
+/// definition wins while keeping the first-seen position, and a tool and namespace may share
+/// a name. Avoids cloning or reallocating when no sibling duplicates exist.
+pub(crate) fn dedupe_request_tools(request: &mut Request) {
+    dedupe_tools(&mut request.tools);
+    for msg in &mut request.messages {
+        if let Message::System(sys) = msg
+            && let Some(changes) = &mut sys.tools
+        {
+            dedupe_tools(&mut changes.add);
+        }
+    }
+}
+
+fn dedupe_tools(tools: &mut Vec<ToolEntry>) {
+    if has_duplicate_sibling(tools) {
+        let mut out: Vec<ToolEntry> = Vec::with_capacity(tools.len());
+        let mut index: HashMap<(&'static str, String), usize> = HashMap::with_capacity(tools.len());
+        for entry in tools.drain(..) {
+            let key = (entry.kind_tag(), entry.name().to_owned());
+            if let Some(&pos) = index.get(&key) {
+                out[pos] = entry;
+            } else {
+                index.insert(key, out.len());
+                out.push(entry);
+            }
+        }
+        *tools = out;
+    }
+    for entry in tools {
+        if let ToolEntry::Namespace(ns) = entry {
+            dedupe_tools(&mut ns.tools);
+        }
+    }
+}
+
+fn has_duplicate_sibling(tools: &[ToolEntry]) -> bool {
+    if tools.len() <= 1 {
+        return false;
+    }
+    if tools.len() <= 16 {
+        return tools.iter().enumerate().any(|(i, entry)| {
+            let key = (entry.kind_tag(), entry.name());
+            tools[..i]
+                .iter()
+                .any(|prev| (prev.kind_tag(), prev.name()) == key)
+        });
+    }
+    let mut seen = HashSet::with_capacity(tools.len());
+    tools
+        .iter()
+        .any(|entry| !seen.insert((entry.kind_tag(), entry.name())))
+}
+
 /// Fold tool-update markers up to the last one this route cannot emit in place into top-level
 /// `request.tools`, keeping later markers trimmed to their effective changes.
-pub fn plan_tool_updates(mut request: Request, protocol: &dyn LanguageProtocol) -> Request {
+pub fn plan_tool_updates(mut request: Request, protocol: Option<&dyn LanguageProtocol>) -> Request {
     let has_markers = request
         .messages
         .iter()
@@ -226,7 +283,7 @@ pub fn plan_tool_updates(mut request: Request, protocol: &dyn LanguageProtocol) 
         return request;
     }
 
-    let protocol_kinds = protocol.tool_update_kinds();
+    let protocol_kinds = protocol.map_or(&[][..], LanguageProtocol::tool_update_kinds);
     let caps = request.model.capabilities();
     let supported: Vec<ToolUpdateKind> = caps
         .tools
@@ -289,8 +346,8 @@ pub fn plan_tool_updates(mut request: Request, protocol: &dyn LanguageProtocol) 
                 .add
                 .iter()
                 .chain(removed.iter())
-                .all(|t| protocol.tool_update_declarable(t))
-            && protocol.tool_update_placeable(&request, index);
+                .all(|t| protocol.is_none_or(|p| p.tool_update_declarable(t)))
+            && protocol.is_none_or(|p| p.tool_update_placeable(&request, index));
         for name in added_names {
             declared.insert(name.to_owned());
         }
@@ -359,8 +416,8 @@ pub fn strip_effort_updates(mut request: Request) -> Request {
     request
 }
 
-pub fn apply_effort_updates(request: Request, protocol: &dyn LanguageProtocol) -> Request {
-    if protocol.supports_effort_updates(&request) {
+pub fn apply_effort_updates(request: Request, protocol: Option<&dyn LanguageProtocol>) -> Request {
+    if protocol.is_some_and(|p| p.supports_effort_updates(&request)) {
         request
     } else {
         strip_effort_updates(request)
