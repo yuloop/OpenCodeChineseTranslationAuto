@@ -249,7 +249,11 @@ impl App {
                     sound: Cell::default(),
                 })
             }
-            Incoming::Opened => { crate::reconnect::request_active(self, false); Heard::Message(Box::new(Incoming::Opened)) }
+            Incoming::Opened => {
+                crate::reconnect::request_active(self, false);
+                crate::reconnect::request_shared(self, false);
+                Heard::Message(Box::new(Incoming::Opened))
+            }
             // Arm per-server stream gaps before any post-resync delta in the same batch is applied
             // (crucial when deliberate lifecycle resyncs reopen at 0 ms without `Incoming::StreamDown`).
             Incoming::Reconnected => {
@@ -338,6 +342,10 @@ impl App {
             if ty == "session.inbox.delivered" && let Some(id) = data["inboxID"].as_str().filter(|id| !id.is_empty()) {
                 crate::stop::send_settled(self, sid, id);
             } else if ty == "session.inbox.cancelled" && let Some(id) = data["inboxID"].as_str().filter(|id| !id.is_empty()) {
+                if crate::stop::drop_cancelled_idle_send(self, sid, id) {
+                    done.transcript = true;
+                    done.inbox = true;
+                }
                 crate::stop::send_failed(self, sid, id);
             } else if ty == "session.inbox.enqueued"
                 && data["item"]["type"] == "user"

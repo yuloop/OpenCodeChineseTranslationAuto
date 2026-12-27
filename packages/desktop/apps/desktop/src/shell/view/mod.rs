@@ -121,8 +121,7 @@ pub(crate) fn active_zoom(user_zoom: f32) -> f32 {
 /// into the device scale, so every size, border, icon and motion is the zoomed one.
 pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     s.bump_view_runs(); crate::plugin_host::ui::panel_scroll::note_media_scroll_commit(s);
-    s.set_active_renderer(cx.renderer_kind());
-    s.set_render_tier(cx.render_tier());
+    crate::text_rendering::note_renderer(s, cx.renderer_kind(), cx.render_tier());
     rune::Tracked::untracked(&s.plugins).shared.images.borrow().sync_frame(s.view_runs());
     let a11y_active = cx.a11y_active();
     crate::terminal::split::set_a11y_active(s, a11y_active);
@@ -135,7 +134,7 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     let system_reduced = cx.system_reduced_motion();
     s.appearance_state.motion.note_system(system_reduced);
     let reduced = s.effective_reduced_motion(system_reduced);
-    crate::appearance::note_reduced_motion(reduced);
+    crate::appearance::note_reduced_motion(reduced); if !rune::is_headless() { opencode_i18n::date::set_24_hour(cx.system_hour_cycle().is_24_hour()); }
     let p = &sync_window_palette(s, cx);
     session_view::knobs::sync_tables(&s.diag.knobs);
     // Pages draw in the app's scheme; use `Pixels` on unsettled CPU frames and software OSR when settled.
@@ -143,7 +142,7 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     browser_host.set_color_scheme(s.dark(cx));
     browser_host.set_render_tier(cx.render_tier(), cx.renderer_kind().is_cpu());
     // Sync pointer state before measuring narrow mode so touch detection reflects this frame.
-    let touch = cx.touch_controls();
+    let touch = cx.touch_controls() && !opencode_ui::style::any_pointer_fine();
     session_view::style::set_pointer(cx.hover_none(), touch);
     // Desktop's `(max-width: 767px)`: desktop reads only `"zoom"` width clamped at 768 pt (zero
     // height subscription so short desktop windows never rebuild per pixel). Web touch viewports
