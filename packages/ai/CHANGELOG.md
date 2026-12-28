@@ -10,6 +10,8 @@ The last published release is `2.5.1`. Breaking changes since `2.5.1` are marked
 
 ### Added
 
+- **Bundled catalogs for all first-class providers:** added models.dev catalogs for the remaining 30 first-class providers present in models.dev (33 total, excluding `assemblyai`, `cartesia`, `deepgram`, and the generic `openai-compatible` / `anthropic-compatible` adapters), covering the APIs each provider registers at its default endpoint.
+- **Bundled non-chat catalogs and OpenCode media APIs:** `openai` and `opencode` (alongside `anthropic`) now bundle models.dev entries for all seven SDK model kinds (`chat`, `image`, `video`, `speech`, `transcription`, `embedding`, `decision`; non-chat entries are `{}` for API routing and IDs), provider accessor autocomplete is narrowed to each kind's bundled model IDs, and `opencode()` registers `openrouter-images`, `minimax-openai-images`, `meta-video`, and `openrouter-video`.
 - **Anthropic Messages and Bedrock Converse:** added `"titles"` and `"updates"` to the `thinking.display` type and attached the `thinking-display-titles-2026-12-01` beta only when `thinking.display` is `"titles"`.
 - **Decisions:** Azure OpenAI and Google Vertex AI now expose `decision()` and dedicated `/decisions` package entrypoints.
 - **Meta video:** Muse Video 2 (`muse-video-2.0`) generates video through `{ api: "meta-video" }` on `meta()` or `@opencode/ai/providers/meta/videos`. `start` and image references go to `reference_images`, video and audio references to `reference_videos` and `reference_audios`, `aspect` to `ratio`, and other `native` keys such as `previous_video` pass through. The result's `/videos/{id}/content` URL downloads with the API key, and a host's reported `usage.cost`, such as OpenCode's inference, becomes the cost.
@@ -62,6 +64,10 @@ The last published release is `2.5.1`. Breaking changes since `2.5.1` are marked
 
 ### Fixed
 
+- **Google / Gemini error classification:** classify `429` responses whose `google.rpc.QuotaFailure` violations all carry a `PerMinute` or `PerSecond` `quotaId` (excluding `quotaValue` of `0` and `limit: 0`) as retryable `RateLimit` instead of `QuotaExceeded`, and fall back to `google.rpc.RetryInfo.retryDelay` for `retryAfterMs` when no `Retry-After` or `retry-after-ms` header is present.
+- **OpenAI Images:** preserve unmodeled provider-specific usage fields (such as OpenRouter `prompt_tokens`, `completion_tokens`, `cost`, `is_byok`, and `*_details`) in `usage.native`, matching `opencode-ai`.
+- **Bedrock Converse and Gemini:** preserve unmodeled provider-specific usage fields (such as Bedrock `serverToolUsage`, `cacheDetails`, and `cache{Read,Write}InputTokenCount`, and Gemini `promptTokensDetails`, `candidatesTokensDetails`, `serviceTier`, `trafficType`, and `opencode` metadata) in `usage.native`, matching `opencode-ai`.
+- **OpenAI Chat:** emit `text-end` before flushing pending `tool-input-end` and `tool-call` events at stream end, matching `opencode-ai`.
 - **Bedrock OpenAI Responses:** HTTP 400 `Input is too long.`, sent when the request body exceeds Bedrock's byte limit, classifies as payload-too-large so callers can trim media or compact.
 - **Anthropic Messages and Bedrock Converse:** serialize `undefined` historical tool-call `input` (including Anthropic `server_tool_use`) as `{}` instead of omitting the required `input` field.
 - **HTTP header precedence:** caller `http.headers` (and `Realtime.connect` `headers`) now override auth headers and the default `content-type: application/json` header case-insensitively across language, media, compaction, WebSocket, and realtime requests, matching `HttpOptions.headers`. Bedrock SigV4 signing headers, generated multipart `content-type` boundaries, Azure's removal of `authorization` when sending an API key, and missing-credential checks are unchanged.
