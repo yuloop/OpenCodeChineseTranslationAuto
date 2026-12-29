@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect"
 import { Base64 } from "effect/encoding"
 import { Api } from "../api.js"
+import type { Model } from "../model.js"
 import type { EndpointInput } from "../route/endpoint.js"
 import { Protocol } from "../route/protocol.js"
 import {
@@ -11,11 +12,10 @@ import {
   type FinishReason,
   type FinishDetails,
   type TextRequest,
-  type LanguageModel,
   type NativeMetadata,
   type NativeOptions,
   type ReasoningPart,
-  type ToolCall,
+  type ToolCallEvent,
   type ToolCallPart,
   type ToolDefinition,
   type ToolResultPart,
@@ -437,7 +437,7 @@ const lowerSystem = (breakpoints: BedrockCache.Breakpoints, system: ReadonlyArra
 
 // Nova 2 rejects `maxTokens` at high reasoning effort, where its output can exceed the field's maximum. Other models
 // that take `reasoningConfig`, such as Grok on Bedrock, accept it.
-const isNova2 = (model: LanguageModel) => /\bamazon\.nova-2-/.test(model.id)
+const isNova2 = (model: Model) => /\bamazon\.nova-2-/.test(model.id)
 const isHighReasoningEffort = Schema.is(
   Schema.Struct({
     additionalModelRequestFields: Schema.Struct({
@@ -447,9 +447,9 @@ const isHighReasoningEffort = Schema.is(
 )
 
 // Claude 4.6+ pairs effort with adaptive thinking; earlier Claude models take effort beside a manual budget.
-const supportsAdaptiveThinking = (model: LanguageModel) => claudeAtLeast(model.id, 4, 6)
+const supportsAdaptiveThinking = (model: Model) => claudeAtLeast(model.id, 4, 6)
 
-const effortFields = (model: LanguageModel, effort: string) => {
+const effortFields = (model: Model, effort: string) => {
   if (model.id.includes("anthropic")) return { output_config: { effort } }
   // gpt-oss takes the flat chat-completions spelling; newer OpenAI and xAI models take the Responses one.
   if (model.id.includes("openai.gpt-oss")) return { reasoning_effort: effort }
@@ -667,7 +667,7 @@ interface ParserState {
   // Hold the last completed tool-call until another block starts or a safe
   // terminal stopReason arrives, so content_filtered / guardrail_intervened /
   // max_tokens replies never dispatch a truncated tool call.
-  readonly pendingToolCall: ToolCall | undefined
+  readonly pendingToolCall: ToolCallEvent | undefined
   readonly lifecycle: Lifecycle.State
   readonly reasoningSignatures: Readonly<Record<number, string>>
   readonly reasoningRedactedContent: Readonly<Record<number, Uint8Array[]>>
@@ -810,7 +810,7 @@ const step = (state: ParserState, event: BedrockEvent) =>
       const result = yield* ToolStream.finish(ADAPTER, state.tools, index)
       const events: StreamEvent[] = []
       const resultEvents = result.events ?? []
-      const heldCall = resultEvents.find((item): item is ToolCall => item.type === "tool-call")
+      const heldCall = resultEvents.find((item): item is ToolCallEvent => item.type === "tool-call")
       const emittedToolEvents = heldCall ? resultEvents.filter((item) => item.type !== "tool-call") : resultEvents
       const nextState = heldCall ? releasePendingToolCall(state, events) : state
       const lifecycle = (() => {

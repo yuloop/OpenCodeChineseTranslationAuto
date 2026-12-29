@@ -168,7 +168,7 @@ Build structured canonical messages with typed parts (add `serde_json = "1"` to 
 use opencode_ai::providers::openai::OpenAi;
 use opencode_ai::schema::options::CacheMessagesPolicy;
 use opencode_ai::{
-    AssistantContentPart, CacheHint, CachePolicy, CachePolicyObject, CompactionPart, Message,
+    AssistantContentPart, CacheHint, CacheOptions, CachePolicy, CompactionPart, Message,
     ReasoningEffort, ReasoningPart, SystemPart, TextPart, TextRequest, ToolCallPart,
     ToolDefinition, ToolResultPart, ToolResultValue, UserContentPart,
 };
@@ -207,7 +207,7 @@ fn main() {
             "Get the weather.",
             json!({ "type": "object" }),
         ))
-        .cache(CachePolicy::Custom(CachePolicyObject {
+        .cache(CachePolicy::Custom(CacheOptions {
             tools: Some(false),
             messages: Some(CacheMessagesPolicy::Tail(2)),
             ttl: Some(std::time::Duration::from_secs(3600)),
@@ -265,7 +265,7 @@ Per-phase timeouts default to `headers = 300s`, `chunk = 900s`, and unbounded `t
 // A model default: no more than 10 seconds to the response headers.
 let model = provider.model_with(
     "gpt-4.1-mini",
-    ModelDefinition::default().http(HttpOptions::default().timeout(TimeoutConfig {
+    ModelDefinition::default().http(HttpOptions::default().timeout(TimeoutOptions {
         headers: Some(Timeout::Duration(Duration::from_secs(10))),
         ..Default::default()
     })),
@@ -275,13 +275,13 @@ let model = provider.model_with(
 let quick =
     client
         .text(TextRequest::prompt(model.clone(), "Say one.").http(
-            HttpOptions::default().timeout(TimeoutConfig::total(Duration::from_secs(30))),
+            HttpOptions::default().timeout(TimeoutOptions::total(Duration::from_secs(30))),
         ))
         .await?;
 let phased = client
     .text(
         TextRequest::prompt(model, "Say two.").http(HttpOptions::default().timeout(
-            TimeoutConfig {
+            TimeoutOptions {
                 total: Some(Timeout::Duration(Duration::from_secs(60))),
                 headers: Some(Timeout::Duration(Duration::from_secs(15))),
                 chunk: Some(Timeout::Duration(Duration::from_secs(5))),
@@ -295,7 +295,7 @@ let phased = client
 
 ### Tool loop & `collect`
 
-`stream` runs one model call; `agent_loop` runs executable tools concurrently and calls the model again until it stops calling tools or `.until(...)` returns `true`. Call `.collect().await` on the loop builder to fold every step into one `Collected` result. Tools are sent in the exact order given so prompt caches stay reusable.
+`stream` runs one model call; `agent_loop` runs executable tools concurrently and calls the model again until it stops calling tools or `.until(...)` returns `true`. Call `.collect().await` on the loop builder to fold every step into one `LoopResponse` result. Tools are sent in the exact order given so prompt caches stay reusable.
 
 <!-- example: tools_loop#loop -->
 ```rust
@@ -746,7 +746,7 @@ let model = provider.interactions_image("gemini-nano-banana-3");
 
 // Runs in background mode and polls automatically, so long 4K/8K or multi-layer generations
 // never hit HTTP header timeouts.
-let poll = PollConfig::new()
+let poll = PollOptions::new()
     .interval(Duration::from_secs(5))
     .timeout(Duration::from_secs(10 * 60));
 let first = client
@@ -816,7 +816,7 @@ let response = client
         .duration(Duration::from_secs(2)),
     )
     .poll(
-        PollConfig::new()
+        PollOptions::new()
             .interval(Duration::from_secs(5))
             .timeout(Duration::from_secs(10 * 60)),
     )
@@ -1109,7 +1109,7 @@ let answer = client.generate(next).await?.message.text();
 
 ## Prompt caching
 
-Prompt caching is enabled by default (`CachePolicy::Auto`). Opt out with `CachePolicy::None`, or configure per-target breakpoints and lifetimes with `CachePolicy::Custom(CachePolicyObject { ... })` (see `examples/providers_anthropic_cache.rs`):
+Prompt caching is enabled by default (`CachePolicy::Auto`). Opt out with `CachePolicy::None`, or configure per-target breakpoints and lifetimes with `CachePolicy::Custom(CacheOptions { ... })` (see `examples/providers_anthropic_cache.rs`):
 
 <!-- example: providers_anthropic_cache#anthropic-cache -->
 ```rust
@@ -1222,7 +1222,6 @@ let answers = vec![
 | Category | Features |
 | --- | --- |
 | **Bundles** | `all-providers`, `all-media`, `full` (`rustls-ring` + `catalog` + `all-providers` + `all-media` + `websocket` + `experimental`) |
-| **Opt-in capabilities** | `testing` (enables `opencode_ai::testing`: `TestLlm`, `TestClient`, `compile_request`) |
 | **Transport & TLS** | `reqwest-transport`, `rustls-ring` *(default)*, `native-tls`, `websocket`, `catalog` *(default)* |
 | **Modalities** | `image`, `video`, `speech`, `transcription`, `embedding`, `decision`, `experimental` *(Cloudflare Clairic extraction, realtime session negotiation)* |
 | **Built-in providers** | `openai` *(default)*, `anthropic` *(default)*, `google` *(default)*, `openai-compatible` *(default)*, `alibaba`, `amazon-bedrock`, `anthropic-compatible`, `assemblyai`, `azure`, `baseten`, `byteplus`, `cartesia`, `cerebras`, `cloudflare-ai-gateway`, `cloudflare-workers-ai`, `cohere`, `deepgram`, `deepinfra`, `deepseek`, `digitalocean`, `elevenlabs`, `fireworks`, `google-vertex`, `groq`, `meta`, `minimax`, `mistral`, `moonshot`, `openai-responses`, `opencode`, `openrouter`, `togetherai`, `typesafe-ai`, `venice`, `vercel-ai-gateway`, `volcengine`, `xai`, `zai`, `zai-coding-plan` |
@@ -1272,7 +1271,7 @@ Enable the opt-in `experimental` Cargo feature for `opencode_ai::experimental` (
 
 ## Testing
 
-Enable the opt-in `testing` Cargo feature (`features = ["testing"]`) to use `opencode_ai::testing` (`TestLlm` for scripted language/compaction flows, `TestClient` for partial `Client` stubs, and `compile_request` to inspect wire payloads without sending), or plug a custom `Transport` into `Client::builder().transport(...)`:
+Plug a custom `Transport` into `Client::builder().transport(...)` to test calls offline, or call `Client::compile_request` to inspect wire payloads without sending:
 
 <!-- example: testing_fake_fetch#fake-fetch -->
 ```rust
