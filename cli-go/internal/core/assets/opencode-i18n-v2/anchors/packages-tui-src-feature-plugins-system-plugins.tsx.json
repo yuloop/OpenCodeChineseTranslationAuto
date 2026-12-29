@@ -12,6 +12,11 @@
     "title: \"view error\"": "title: \"查看错误\"",
     "\"Unknown plugin error\"": "\"未知插件错误\"",
     "`Plugin: ${label(entry(), props.context)}\\nStatus: failed\\nRuntime: ${entry().runtime}\\nSource: ${pluginSource(entry(), props.context)}`": "`插件: ${label(entry(), props.context)}\\n状态: 失败\\n运行时: ${entry().runtime}\\n来源: ${pluginSource(entry(), props.context)}`",
-    "\"System\"": "\"系统\""
+    "\"System\"": "\"系统\"",
+    "title: \"Plugins\"": "title: \"插件\"",
+    "? \"TUI\" : \"Server\"": "? \"TUI\" : \"服务器\"",
+    "group: \"Plugins\"": "group: \"插件\"",
+    "title: \"update\"": "title: \"更新\"",
+    "\"update available\"": "\"有可用更新\""
   }
 }

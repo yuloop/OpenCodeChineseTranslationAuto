@@ -1,0 +1,8 @@
+{
+  "file": "packages/tui/src/util/system.ts",
+  "replacements": {
+    "\" in screen\"": "\"（screen 中）\"",
+    "\" in tmux\"": "\"（tmux 中）\"",
+    "\", emulated on ARM64\"": "\", ARM64 模拟\""
+  }
+}

@@ -2,6 +2,11 @@
   "file": "packages/tui/src/component/command-palette.tsx",
   "replacements": {
     "category: \"Suggested\"": "category: \"建议\"",
-    "title=\"Commands\"": "title=\"命令\""
+    "title=\"Commands\"": "title=\"命令\"",
+    "titlePlaceholder=\"Search commands\"": "titlePlaceholder=\"搜索命令\"",
+    "category: \"Session\"": "category: \"会话\"",
+    "? \"Archived session\" : \"Session\"": "? \"已归档会话\" : \"会话\"",
+    "Searching session…": "正在搜索会话...",
+    "`Settings · ${setting.category}`": "`设置 · ${setting.category}`"
   }
 }

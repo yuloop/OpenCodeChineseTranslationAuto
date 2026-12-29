@@ -1,0 +1,6 @@
+{
+  "file": "packages/core/src/command.ts",
+  "replacements": {
+    "Command not found: ${input.name}": "未找到命令: ${input.name}"
+  }
+}

@@ -1,0 +1,8 @@
+{
+ "file": "packages/cli/src/commands/handlers/auth/import.ts",
+ "replacements": {
+  "new Error(\"Pipe auth export output into stdin or pass a file to import\")": "new Error(\"请将 auth export 的输出通过管道传入 stdin,或传入要导入的文件\")",
+  "`Imported ${imported} ${imported === 1 ? \"credential\" : \"credentials\"}`": "`已导入 ${imported} 个凭据`",
+  "`, skipped ${results.length - imported} already present`": "`,跳过 ${results.length - imported} 个已存在的凭据`"
+ }
+}

@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/commands/handlers/machine/remove.ts",
+ "replacements": {
+  "`Removed machine ${input.name}.${EOL}`": "`已移除机器 ${input.name}。${EOL}`"
+ }
+}

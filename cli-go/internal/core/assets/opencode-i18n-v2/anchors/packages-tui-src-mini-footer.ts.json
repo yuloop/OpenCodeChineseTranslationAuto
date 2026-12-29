@@ -1,0 +1,17 @@
+{
+  "file": "packages/tui/src/mini/footer.ts",
+  "replacements": {
+    "message: \"Input needs response\"": "message: \"输入需要响应\"",
+    "message: \"Permission needs input\"": "message: \"权限需要处理\"",
+    "return selected ? Locale.titlecase(selected) : \"Default\"": "return selected ? Locale.titlecase(selected) : \"默认\"",
+    "status: \"sending prompt\"": "status: \"正在发送提示\"",
+    "this.setNotice(\"failed to save settings\")": "this.setNotice(\"保存设置失败\")",
+    "this.setNotice(\"input queue unavailable\")": "this.setNotice(\"输入队列不可用\")",
+    "this.setNotice(\"interrupting\")": "this.setNotice(\"正在中断\")",
+    "this.setNotice(\"no variants available\")": "this.setNotice(\"没有可用变体\")",
+    "this.setNotice(\"settings are unavailable\")": "this.setNotice(\"设置不可用\")",
+    "this.setNotice(\"settings updated\")": "this.setNotice(\"设置已更新\")",
+    "this.setNotice(\"variant updated\")": "this.setNotice(\"变体已更新\")",
+    "this.setNotice(`agent ${this.currentAgent()}`)": "this.setNotice(`智能体 ${this.currentAgent()}`)"
+  }
+}

@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/acp/directories.ts",
+ "replacements": {
+  "message: `cwd must be an absolute path: ${cwd}`": "message: `cwd 必须是绝对路径: ${cwd}`"
+ }
+}

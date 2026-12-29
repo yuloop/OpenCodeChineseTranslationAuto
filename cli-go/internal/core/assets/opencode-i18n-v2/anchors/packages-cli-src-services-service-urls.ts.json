@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/services/service-urls.ts",
+ "replacements": {
+  "throw new Error(\"Invalid server URL\")": "throw new Error(\"无效的服务器 URL\")"
+ }
+}

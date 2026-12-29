@@ -1,0 +1,12 @@
+{
+ "file": "packages/cli/src/run/run.ts",
+ "replacements": {
+  "fail(\"--fork requires --continue or --session\")": "fail(\"--fork 需要与 --continue 或 --session 一起使用\")",
+  "fail(\"--worktree starts a new session and cannot be combined with --continue or --session\")": "fail(\"--worktree 会启动新会话,不能与 --continue 或 --session 同时使用\")",
+  "fail(\"You must provide a message\")": "fail(\"必须提供消息\")",
+  "new RunTargetError(\"Cannot select a variant before selecting a model\", next.session?.id)": "new RunTargetError(\"选择模型前不能选择变体\", next.session?.id)",
+  "fail(`File not found: ${input}`)": "fail(`未找到文件: ${input}`)",
+  "fail(`Cannot attach a directory, special file, or file larger than 10 MiB: ${input}`)": "fail(`不能附加目录、特殊文件或大于 10 MiB 的文件: ${input}`)",
+  "`${info.title} failed`": "`${info.title} 失败`"
+ }
+}

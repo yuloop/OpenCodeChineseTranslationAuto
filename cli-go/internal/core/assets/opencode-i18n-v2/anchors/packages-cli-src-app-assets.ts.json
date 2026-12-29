@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/app-assets.ts",
+ "replacements": {
+  "new Error(\"Web UI assets are missing from the CLI build\")": "new Error(\"CLI 构建中缺少 Web UI 资源\")"
+ }
+}

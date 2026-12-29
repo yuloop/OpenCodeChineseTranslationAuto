@@ -1,6 +1,7 @@
 {
-  "file": "packages/cli/src/acp/turn.ts",
-  "replacements": {
-    "description: \"ACP embedded context\"": "description: \"ACP 嵌入上下文\""
-  }
+ "file": "packages/cli/src/acp/turn.ts",
+ "replacements": {
+  "description: \"ACP embedded context\"": "description: \"ACP 嵌入上下文\"",
+  "safeMessage: `Session already has an active ACP prompt: ${params.sessionId}`": "safeMessage: `会话已有活动的 ACP 提示: ${params.sessionId}`"
+ }
 }

@@ -1,6 +1,7 @@
 {
   "file": "packages/tui/src/util/permission.ts",
   "replacements": {
+    "\"This will always allow the following patterns for this project.\"": "\"这将始终允许以下模式用于此项目。\"",
     "Allow once": "允许一次",
     "Cancel": "取消",
     "Confirm": "确认",
@@ -9,15 +10,26 @@
     "Reject": "拒绝",
     "Shell command": "Shell 命令",
     "This keeps the session running despite repeated failures.": "即使连续失败也保持会话运行。",
+    "`Body: ${body}`": "`请求体: ${body}`",
+    "`Directory: ${formatPath(directory)}`": "`目录: ${formatPath(directory)}`",
+    "`Operation: ${operation}`": "`操作: ${operation}`",
+    "`Path: ${formatPath(file)}`": "`路径: ${formatPath(file)}`",
+    "`Path: ${formatPath(value)}`": "`路径: ${formatPath(value)}`",
+    "`Position: ${position}`": "`位置: ${position}`",
+    "`Query: ${query}`": "`查询: ${query}`",
+    "`Request: ${target}`": "`请求: ${target}`",
+    "`This will always allow ${input.action} for this project.`": "`这将始终允许 ${input.action} 用于此项目。`",
+    "`Tool: ${source.action}`": "`工具: ${source.action}`",
+    "action === \"glob\" ? \"Glob\" : \"Grep\"": "action === \"glob\" ? \"通配符\" : \"搜索\"",
+    "action === \"read\" ? \"Read\" : \"List\"": "action === \"read\" ? \"读取\" : \"列出\"",
+    "if (option === \"always\") return \"Always allow\"": "if (option === \"always\") return \"始终允许\"",
     "title: \"Continue after repeated failures\"": "title: \"连续失败后继续\"",
-    "title: `WebFetch ${url}`": "title: `网页获取 ${url}`",
-    "title: `Edit ${formatPath(file)}`": "title: `编辑 ${formatPath(file)}`",
+    "title: \"Send to main agent\"": "title: \"发送给主智能体\"",
     "title: `${Locale.titlecase(agent)} Subagent`": "title: `${Locale.titlecase(agent)} 子智能体`",
     "title: `Access external directory ${formatPath(directory)}`": "title: `访问外部目录 ${formatPath(directory)}`",
     "title: `Call tool ${source.action}`": "title: `调用工具 ${source.action}`",
-    "`Path: ${formatPath(value)}`": "`路径: ${formatPath(value)}`",
-    "`Path: ${formatPath(file)}`": "`路径: ${formatPath(file)}`",
-    "action === \"read\" ? \"Read\" : \"List\"": "action === \"read\" ? \"读取\" : \"列出\"",
-    "action === \"glob\" ? \"Glob\" : \"Grep\"": "action === \"glob\" ? \"通配符\" : \"搜索\""
+    "title: `Edit ${formatPath(file)}`": "title: `编辑 ${formatPath(file)}`",
+    "title: `Publish \"${text(metadata.title)}\" to ${text(metadata.destination)} (${text(metadata.visibility)})`": "title: `发布 \"${text(metadata.title)}\" 到 ${text(metadata.destination)} (${text(metadata.visibility)})`",
+    "title: `WebFetch ${url}`": "title: `网页获取 ${url}`"
   }
 }

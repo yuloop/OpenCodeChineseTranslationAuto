@@ -15,6 +15,7 @@
     "return \"retry\"": "return \"重试\"",
     "return \"sign in\"": "return \"登录\"",
     "title=\"MCP servers\"": "title=\"MCP 服务器\"",
-    "title={`MCP server: ${server().name}`}": "title={`MCP 服务器: ${server().name}`}"
+    "title={`MCP server: ${server().name}`}": "title={`MCP 服务器: ${server().name}`}",
+    "titlePlaceholder=\"Search MCP servers\"": "titlePlaceholder=\"搜索 MCP 服务器\""
   }
 }

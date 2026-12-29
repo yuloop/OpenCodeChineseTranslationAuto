@@ -1,7 +1,6 @@
 {
   "file": "packages/tui/src/feature-plugins/prompt/btw.tsx",
   "replacements": {
-    "{ title: \"scroll\", key: \"j/k ↑/↓\" }": "{ title: \"scroll\", key: \"j/k ↑/↓\" }",
     "grid": "grid",
     "j/k ↑/↓": "j/k ↑/↓"
   }

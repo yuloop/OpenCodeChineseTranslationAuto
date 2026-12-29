@@ -1,0 +1,10 @@
+{
+ "file": "packages/cli/src/commands/handlers/api.ts",
+ "replacements": {
+  "new Error(\"Invalid header, expected name:value\")": "new Error(\"无效的请求头,应为 name:value\")",
+  "new Error(`Operation not found: ${operationID}`)": "new Error(`未找到操作: ${operationID}`)",
+  "new Error(\"Expected an operation name or an HTTP method and path\")": "new Error(\"应为操作名称,或 HTTP 方法加路径\")",
+  "new Error(`Failed to load OpenAPI document: HTTP ${response.status}`)": "new Error(`加载 OpenAPI 文档失败: HTTP ${response.status}`)",
+  "new Error(`Missing path parameter: ${name}`)": "new Error(`缺少路径参数: ${name}`)"
+ }
+}

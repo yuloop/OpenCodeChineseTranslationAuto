@@ -1,0 +1,14 @@
+{
+  "file": "packages/tui/src/context/client-mcp.tsx",
+  "replacements": {
+    "`Opened terminal ${result}`": "`已打开终端 ${result}`",
+    "`Wrote to terminal ${result}`": "`已写入终端 ${result}`",
+    "\"Open a terminal for the current session in the user's TUI, without taking keyboard focus.\"": "\"在当前会话的用户 TUI 中打开终端，且不抢占键盘焦点。\"",
+    "\"Type text into the current session's terminal in the user's TUI, opening one first if needed. Text is sent as-is; include a trailing newline to run a command.\"": "\"向用户 TUI 中当前会话的终端输入文本，必要时先打开终端。文本按原样发送；要执行命令请包含末尾换行符。\"",
+    "description: \"Text to send to the terminal, e.g. \\\"ls\\\\n\\\" to run ls.\"": "description: \"发送给终端的文本，例如 \\\"ls\\\\n\\\" 可运行 ls。\"",
+    "\"text must be a string\"": "\"text 必须是字符串\"",
+    "\"Unknown session\"": "\"未知会话\"",
+    "\"This server does not support terminals\"": "\"此服务器不支持终端\"",
+    "\"session not open in this TUI\"": "\"会话未在此 TUI 中打开\""
+  }
+}

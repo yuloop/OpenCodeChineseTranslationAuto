@@ -1,0 +1,8 @@
+{
+  "file": "packages/tui/src/context/program-status.ts",
+  "replacements": {
+    "message: `${blocked.length} sessions need input`": "message: `${blocked.length} 个会话需要输入`",
+    "const label = state === \"error\" ? \"failed\" : state": "const label = state === \"error\" ? \"失败\" : state === \"working\" ? \"工作中\" : \"已完成\"",
+    "message: `${matches.length} sessions ${label}`": "message: `${matches.length} 个会话${label}`"
+  }
+}

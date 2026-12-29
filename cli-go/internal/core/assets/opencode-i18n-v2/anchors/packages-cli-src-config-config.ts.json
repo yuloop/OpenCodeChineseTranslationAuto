@@ -1,0 +1,8 @@
+{
+ "file": "packages/cli/src/config/config.ts",
+ "replacements": {
+  "new Error(\"Invalid CLI config\")": "new Error(\"无效的 CLI 配置\")",
+  "new Error(\"Invalid CLI config update\")": "new Error(\"无效的 CLI 配置更新\")",
+  "new Error(\"Failed to update CLI config\", { cause })": "new Error(\"更新 CLI 配置失败\", { cause })"
+ }
+}

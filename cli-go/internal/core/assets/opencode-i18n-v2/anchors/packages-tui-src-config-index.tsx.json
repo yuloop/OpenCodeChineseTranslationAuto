@@ -67,6 +67,12 @@
     "description: \"Experimental features that may change or be removed at any time\"": "description: \"随时可能变更或移除的实验性功能\"",
     "description: \"Enable interface animations\"": "description: \"启用界面动画\"",
     "description: \"Enable terminal mouse capture\"": "description: \"启用终端鼠标捕获\"",
-    "description: \"Show output tokens per second while the model streams\"": "description: \"模型流式输出时显示每秒输出 tokens 数\""
+    "description: \"Show output tokens per second while the model streams\"": "description: \"模型流式输出时显示每秒输出 tokens 数\"",
+    "description: \"Open the diff side panel full screen; remembers the last full screen toggle\"": "description: \"全屏打开差异侧边面板；并记住上次的全屏切换状态\"",
+    "\"Copy text manually, or on selection to the clipboard ('select'), the primary selection for middle-click paste ('primary'), or both\"": "\"手动复制文本，或在选中时复制到剪贴板（'select'）、复制为主选区用于中键粘贴（'primary'），或两者兼有\"",
+    "description: \"Show the agent and command palette shortcut hints under the prompt input\"": "description: \"在提示词输入框下方显示智能体和命令面板的快捷键提示\"",
+    "description: \"Jump to the latest message when sending a prompt, or keep the current transcript position\"": "description: \"发送提示词时跳到最新消息，或保持当前记录位置\"",
+    "\"Transcript detail level: low summarizes each run of tools and thoughts, high opens exploration and instruction groups\"": "\"记录详情级别：低级别汇总每轮工具与思考，高级别展开探索和指令分组\"",
+    "description: \"Show the release highlights once after OpenCode updates\"": "description: \"OpenCode 更新后显示一次版本亮点\""
   }
 }

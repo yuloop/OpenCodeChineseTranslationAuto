@@ -1,0 +1,8 @@
+{
+  "file": "packages/core/src/integration.ts",
+  "replacements": {
+    "return \"Authorization failed\"": "return \"授权失败\"",
+    "message: attempt.message ?? \"Authorization failed\"": "message: attempt.message ?? \"授权失败\"",
+    "message: attempt.message ?? \"Authentication failed\"": "message: attempt.message ?? \"认证失败\""
+  }
+}

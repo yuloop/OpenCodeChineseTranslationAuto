@@ -1,0 +1,8 @@
+{
+ "file": "packages/cli/src/commands/handlers/plugin/list.ts",
+ "replacements": {
+  "process.stdout.write(\"No plugins found\" + EOL)": "process.stdout.write(\"未找到插件\" + EOL)",
+  "[[\"ID\", \"VERSION\", \"SOURCE\"], ...rows]": "[[\"ID\", \"版本\", \"来源\"], ...rows]",
+  "? \"local\"\n            : \"-\"": "? \"本地\"\n            : \"-\""
+ }
+}

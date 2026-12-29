@@ -1,0 +1,12 @@
+{
+ "file": "packages/cli/src/commands/handlers/auth/logout.ts",
+ "replacements": {
+  "requireInteractive(\"Pass an integration ID or name when running without an interactive terminal\")": "requireInteractive(\"非交互终端中请传入集成 ID 或名称\")",
+  "requireInteractive(\"Pass a credential ID or label when running without an interactive terminal\")": "requireInteractive(\"非交互终端中请传入凭据 ID 或标签\")",
+  "intro(\"Log out of an account\")": "intro(\"登出账号\")",
+  "progress.start(\"Removing credential...\")": "progress.start(\"正在移除凭据...\")",
+  "`Removed account from ${integration.name}`": "`已从 ${integration.name} 移除账号`",
+  "progress.stop(\"Failed to remove credential\", 1)": "progress.stop(\"移除凭据失败\", 1)",
+  "outro(\"Done\")": "outro(\"完成\")"
+ }
+}

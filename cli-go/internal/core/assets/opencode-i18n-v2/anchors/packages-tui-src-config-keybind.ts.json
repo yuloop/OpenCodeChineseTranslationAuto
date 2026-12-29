@@ -233,6 +233,23 @@
     "\"Page which-key up\"": "\"which-key 向上翻页\"",
     "\"Page which-key down\"": "\"which-key 向下翻页\"",
     "\"Jump to first which-key binding\"": "\"跳转到第一个 which-key 绑定\"",
-    "\"Jump to last which-key binding\"": "\"跳转到最后一个 which-key 绑定\""
+    "\"Jump to last which-key binding\"": "\"跳转到最后一个 which-key 绑定\"",
+    "\"Open scrap screen\"": "\"打开 scrap 界面\"",
+    "\"Toggle diff viewer full screen\"": "\"切换差异查看器全屏\"",
+    "\"Find in session\"": "\"在会话中查找\"",
+    "\"View session media\"": "\"查看会话媒体\"",
+    "\"Deprecated: session sharing was removed\"": "\"已废弃：会话分享功能已移除\"",
+    "\"Undo queued prompt\"": "\"撤销排队的提示词\"",
+    "\"Cycle transcript verbosity\"": "\"循环切换记录详细程度\"",
+    "\"Go back to the main session from a /btw side thread\"": "\"从 /btw 侧边线程返回主会话\"",
+    "\"Deprecated: usage moved to /usage\"": "\"已废弃：用量功能已移至 /usage\"",
+    "\"View usage limits\"": "\"查看用量限额\"",
+    "\"Previous script\"": "\"上一个脚本\"",
+    "\"Next script\"": "\"下一个脚本\"",
+    "\"Cancel script\"": "\"取消脚本\"",
+    "\"Copy authorization link\"": "\"复制授权链接\"",
+    "\"Play or pause the picture-in-picture video\"": "\"播放或暂停画中画视频\"",
+    "\"Open the picture-in-picture video in the media viewer\"": "\"在媒体查看器中打开画中画视频\"",
+    "\"Close the picture-in-picture video\"": "\"关闭画中画视频\""
   }
 }

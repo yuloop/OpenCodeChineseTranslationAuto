@@ -2,6 +2,10 @@
  "file": "packages/cli/src/run/noninteractive.ts",
  "replacements": {
   "message: `Session interrupted: ${event.data.reason}`": "message: `会话已中断: ${event.data.reason}`",
-  "message: \"Prompt was not promoted\"": "message: \"提示未被提升\""
+  "message: \"Prompt was not promoted\"": "message: \"提示未被提升\"",
+  "`permission requested: ${request.action} (${request.resources.join(\", \")}); auto-rejecting`": "`请求权限: ${request.action} (${request.resources.join(\", \")});正在自动拒绝`",
+  "`Thinking: ${trimmed}`": "`思考: ${trimmed}`",
+  "`waiting for ${jobs.length} background job${jobs.length === 1 ? \"\" : \"s\"}`": "`正在等待 ${jobs.length} 个后台任务`",
+  "`retrying (attempt ${retry.attempt}): ${retry.error.message}`": "`正在重试(第 ${retry.attempt} 次): ${retry.error.message}`"
  }
 }

@@ -10,6 +10,7 @@
     "Gathering your stats…": "正在汇总你的统计数据...",
     "metric.label === \"best streak\"": "metric.label === \"最长连续天数\"",
     "\"System\"": "\"系统\"",
-    "title: \"back\"": "title: \"返回\""
+    "title: \"back\"": "title: \"返回\"",
+    "[\"M\", \"T\", \"W\", \"T\", \"F\", \"S\", \"S\"]": "[\"一\", \"二\", \"三\", \"四\", \"五\", \"六\", \"日\"]"
   }
 }

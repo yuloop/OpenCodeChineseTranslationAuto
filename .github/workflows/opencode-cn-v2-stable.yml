@@ -16,6 +16,11 @@ on:
         description: 上游 V2 稳定 tag（留空取最新正式版）
         required: false
         type: string
+      build_only:
+        description: 仅构建并上传 Actions artifacts，跳过 Release 说明与发布
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -26,4 +31,5 @@ jobs:
     with:
       channel: stable
       upstream_ref: ${{ inputs.upstream_tag }}
+      build_only: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[build only]')) || (github.event_name == 'workflow_dispatch' && inputs.build_only == true) }}
     secrets: inherit

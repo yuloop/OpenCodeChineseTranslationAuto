@@ -1,0 +1,10 @@
+{
+  "file": "packages/core/src/identity.ts",
+  "replacements": {
+    "Sign in to ${this.name} in /connect.": "请在 /connect 中登录 ${this.name}。",
+    "message: `Sign in with ${identity.name}`": "message: `使用 ${identity.name} 登录`",
+    "The saved sign-in is for a different identity provider": "已保存的登录属于另一个身份提供商",
+    "The sign-in expired": "登录已过期",
+    "The identity provider returned no ID token": "身份提供商未返回 ID token"
+  }
+}

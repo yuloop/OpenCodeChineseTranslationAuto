@@ -1,0 +1,6 @@
+{
+  "file": "packages/tui/src/component/media/model.ts",
+  "replacements": {
+    "const KIND_NAMES = { image: \"Image\", video: \"Video\", other: \"File\" }": "const KIND_NAMES = { image: \"图片\", video: \"视频\", other: \"文件\" }"
+  }
+}

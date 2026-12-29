@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/services/plugin-startup.ts",
+ "replacements": {
+  "return `No plugins were active in ${this.directory} after ${this.timeout}, so the result would be incomplete`": "return `在 ${this.directory} 中等待 ${this.timeout} 后仍没有活动插件,结果可能不完整`"
+ }
+}

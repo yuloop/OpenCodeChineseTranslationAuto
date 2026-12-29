@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/commands/handlers/plugin/remove.ts",
+ "replacements": {
+  "`Plugin \"${input.package}\" removed from ${removed.join(\", \")}${EOL}`": "`插件 \"${input.package}\" 已从 ${removed.join(\", \")} 移除${EOL}`",
+  "`Plugin \"${input.package}\" is not configured${EOL}`": "`插件 \"${input.package}\" 未配置${EOL}`",
+  "new Error(`Invalid global configuration: ${configPath}`)": "new Error(`无效的全局配置: ${configPath}`)",
+  "new Error(`Invalid plugins configuration: ${configPath}`)": "new Error(`无效的插件配置: ${configPath}`)"
+ }
+}

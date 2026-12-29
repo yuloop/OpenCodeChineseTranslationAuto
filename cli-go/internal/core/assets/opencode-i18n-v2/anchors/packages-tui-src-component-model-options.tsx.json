@@ -1,0 +1,10 @@
+{
+  "file": "packages/tui/src/component/model-options.tsx",
+  "replacements": {
+    "return \"Free\"": "return \"免费\"",
+    "price() !== \"Free\"": "price() !== \"免费\"",
+    "[\"Reasoning\"]": "[\"推理\"]",
+    "`${price()} per 1M`": "`${price()} 每百万`",
+    "function modality(value: string) {\n  if (value === \"pdf\") return \"PDF\"\n  return value.charAt(0).toUpperCase() + value.slice(1)\n}": "function modality(value: string) {\n  if (value === \"pdf\") return \"PDF\"\n  return ({ text: \"文本\", image: \"图片\", audio: \"音频\", video: \"视频\" } as Record<string, string>)[value] ?? value\n}"
+  }
+}

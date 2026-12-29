@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/acp/translate.ts",
+ "replacements": {
+  "error.message || \"OpenCode prompt failed\"": "error.message || \"OpenCode 提示失败\""
+ }
+}

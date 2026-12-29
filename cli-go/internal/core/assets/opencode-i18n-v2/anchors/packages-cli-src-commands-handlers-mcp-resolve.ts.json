@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/commands/handlers/mcp/resolve.ts",
+ "replacements": {
+  "new Error(`MCP server not found: ${name}`)": "new Error(`未找到 MCP 服务器: ${name}`)"
+ }
+}

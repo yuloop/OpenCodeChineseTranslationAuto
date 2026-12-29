@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/shutdown-deadline.ts",
+ "replacements": {
+  "process.stderr.write(report(`shutdown did not finish within ${Duration.format(deadline)}`, pending))": "process.stderr.write(report(`关闭未在 ${Duration.format(deadline)} 内完成`, pending))",
+  "process.stderr.write(report(`received ${signal} again during shutdown`, Teardown.pending()))": "process.stderr.write(report(`关闭期间再次收到 ${signal}`, Teardown.pending()))",
+  "`${reason}; exiting. Still pending:`": "`${reason};正在退出。仍待处理:`",
+  "\"  nothing tracked; the stuck finalizer is outside any LayerNode layer\"": "\"  没有跟踪项;卡住的终结器不在任何 LayerNode 层内\""
+ }
+}

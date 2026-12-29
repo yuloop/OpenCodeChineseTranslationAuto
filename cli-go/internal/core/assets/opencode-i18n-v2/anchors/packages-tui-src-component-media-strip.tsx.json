@@ -1,0 +1,7 @@
+{
+  "file": "packages/tui/src/component/media/strip.tsx",
+  "replacements": {
+    "`+${items.length} more`": "`+${items.length} 更多`",
+    "`+${props.items.length - count()} more`": "`+${props.items.length - count()} 更多`"
+  }
+}

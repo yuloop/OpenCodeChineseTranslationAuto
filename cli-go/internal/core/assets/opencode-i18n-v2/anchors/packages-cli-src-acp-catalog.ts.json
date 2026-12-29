@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/acp/catalog.ts",
+ "replacements": {
+  "description: \"Compact the session\"": "description: \"精简会话\""
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "file": "packages/tui/src/routes/session/activity-summary.ts",
+  "replacements": {
+    ".map(([name, count]) => `${count} ${name}${count === 1 ? \"\" : \"s\"}`)": ".map(([name, count]) => `${count} ${({ command: \"命令\", edit: \"编辑\", thought: \"思考\", read: \"读取\", tool: \"工具\", instruction: \"指令\" } as Record<string, string>)[name] ?? name}`)",
+    "const noun = name === \"shell\" ? \"command\" : name === \"execute\" ? \"code\" : name": "const noun = name === \"shell\" ? \"命令\" : name === \"execute\" ? \"代码\" : name === \"read\" ? \"读取\" : name === \"write\" ? \"写入\" : name === \"edit\" ? \"编辑\" : name === \"glob\" || name === \"grep\" || name === \"websearch\" ? \"搜索\" : name === \"webfetch\" ? \"获取\" : name === \"task\" || name === \"subagent\" ? \"子智能体\" : name === \"todowrite\" ? \"待办\" : name",
+    "if (part.type === \"reasoning\") return \"Thinking…\"": "if (part.type === \"reasoning\") return \"思考中…\"",
+    "return `${part.state.status === \"streaming\" ? \"Preparing\" : \"Running\"} ${noun}…`": "return `${part.state.status === \"streaming\" ? \"正在准备\" : \"正在运行\"} ${noun}…`"
+  }
+}

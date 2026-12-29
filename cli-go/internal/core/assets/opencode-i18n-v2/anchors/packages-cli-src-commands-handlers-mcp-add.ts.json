@@ -1,0 +1,11 @@
+{
+ "file": "packages/cli/src/commands/handlers/mcp/add.ts",
+ "replacements": {
+  "new Error(\"Provide either --url <url> or a command after --, not both\")": "new Error(\"请提供 --url <url> 或在 -- 之后的命令,不能同时提供两者\")",
+  "new Error(\"Provide either --url <url> or a command after --\")": "new Error(\"请提供 --url <url> 或在 -- 之后的命令\")",
+  "new Error(`Invalid URL: ${url}`)": "new Error(`无效的 URL: ${url}`)",
+  "new Error(\"--env is only valid for local MCP servers\")": "new Error(\"--env 仅对本地 MCP 服务器有效\")",
+  "new Error(\"--header is only valid for remote MCP servers\")": "new Error(\"--header 仅对远程 MCP 服务器有效\")",
+  "`MCP server \"${input.name}\" added to ${configPath}`": "`MCP 服务器 \"${input.name}\" 已添加到 ${configPath}`"
+ }
+}

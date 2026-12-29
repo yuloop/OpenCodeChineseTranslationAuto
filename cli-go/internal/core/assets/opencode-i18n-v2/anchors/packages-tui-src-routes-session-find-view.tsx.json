@@ -1,0 +1,15 @@
+{
+  "file": "packages/tui/src/routes/session/find-view.tsx",
+  "replacements": {
+    ">\n              Find\n              <Show when={props.query}>": ">\n              查找\n              <Show when={props.query}>",
+    "enter <span style={{ fg: theme.text.muted }}>next</span>": "enter <span style={{ fg: theme.text.muted }}>下一个</span>",
+    "esc <span style={{ fg: theme.text.muted }}>close</span>": "esc <span style={{ fg: theme.text.muted }}>关闭</span>",
+    "group: \"Find\"": "group: \"查找\"",
+    "placeholder=\"Find in session...\"": "placeholder=\"在会话中查找...\"",
+    "shift+enter <span style={{ fg: theme.text.muted }}>previous</span>": "shift+enter <span style={{ fg: theme.text.muted }}>上一个</span>",
+    "title: \"Close find\"": "title: \"关闭查找\"",
+    "title: \"Next match\"": "title: \"下一个匹配\"",
+    "title: \"Previous match\"": "title: \"上一个匹配\"",
+    "{props.count ? `${props.index + 1} of ${props.count}` : \"No matches\"}": "{props.count ? `第 ${props.index + 1} 个，共 ${props.count} 个` : \"无匹配\"}"
+  }
+}

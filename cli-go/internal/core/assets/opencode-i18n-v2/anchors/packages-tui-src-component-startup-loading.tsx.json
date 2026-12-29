@@ -1,0 +1,7 @@
+{
+  "file": "packages/tui/src/component/startup-loading.tsx",
+  "replacements": {
+    "\"Finishing startup…\"": "\"正在完成启动...\"",
+    "\"Loading plugins…\"": "\"正在加载插件...\""
+  }
+}

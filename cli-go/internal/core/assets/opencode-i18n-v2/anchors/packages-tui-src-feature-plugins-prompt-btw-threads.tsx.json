@@ -1,0 +1,11 @@
+{
+  "file": "packages/tui/src/feature-plugins/prompt/btw-threads.tsx",
+  "replacements": {
+    "title: \"New question…\"": "title: \"新问题...\"",
+    "category: \"Ask\"": "category: \"提问\"",
+    "category: \"Side questions\"": "category: \"侧边问题\"",
+    "placeholder=\"Search side questions\"": "placeholder=\"搜索侧边问题\"",
+    "`Press ${shortcuts.get(\"session.delete\")} again to confirm`": "`再次按 ${shortcuts.get(\"session.delete\")} 确认`",
+    "title: \"delete\"": "title: \"删除\""
+  }
+}

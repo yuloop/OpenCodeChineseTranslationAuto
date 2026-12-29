@@ -71,6 +71,12 @@
     "message: \"Configuration reloaded\"": "message: \"配置已重新加载\"",
     "`Session \"${title}\" was deleted`": "`会话 \"${title}\" 已删除`",
     "\"The current session was deleted\"": "\"当前会话已删除\"",
-    "\"Session\"": "\"会话\""
+    "\"Session\"": "\"会话\"",
+    "category: \"Agent\"": "category: \"智能体\"",
+    "title: \"View usage\"": "title: \"查看用量\"",
+    "title: \"MCP servers\"": "title: \"MCP 服务器\"",
+    "title: \"Show release highlights\"": "title: \"显示版本亮点\"",
+    "\"Loading session…\"": "\"正在加载会话...\"",
+    "\"Loading plugins…\"": "\"正在加载插件...\""
   }
 }

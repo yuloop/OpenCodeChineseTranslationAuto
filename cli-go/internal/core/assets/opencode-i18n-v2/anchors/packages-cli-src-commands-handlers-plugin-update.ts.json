@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/commands/handlers/plugin/update.ts",
+ "replacements": {
+  "`Failed to check ${item.runtime} plugin \"${item.name}\": ${item.error}${EOL}`": "`检查 ${item.runtime} 插件 \"${item.name}\" 失败: ${item.error}${EOL}`",
+  "process.stdout.write(\"No plugin updates available\" + EOL)": "process.stdout.write(\"没有可用的插件更新\" + EOL)",
+  "`Updated ${item.item.runtime} plugin \"${item.item.name}\"${EOL}`": "`已更新 ${item.item.runtime} 插件 \"${item.item.name}\"${EOL}`",
+  "`Failed to update ${item.item.runtime} plugin \"${item.item.name}\": ${Cause.pretty(item.result.cause)}${EOL}`": "`更新 ${item.item.runtime} 插件 \"${item.item.name}\" 失败: ${Cause.pretty(item.result.cause)}${EOL}`"
+ }
+}

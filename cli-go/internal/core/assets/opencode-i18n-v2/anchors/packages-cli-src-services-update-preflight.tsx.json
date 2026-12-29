@@ -1,0 +1,13 @@
+{
+ "file": "packages/cli/src/services/update-preflight.tsx",
+ "replacements": {
+  "const stages = [\"Keeping your session safe\", \"Starting the new background service\", \"Loading OpenCode\"] as const": "const stages = [\"正在保护你的会话\", \"正在启动新的后台服务\", \"正在加载 OpenCode\"] as const",
+  "process.stderr.write(\"Restarting background server (version mismatch)...\\n\")": "process.stderr.write(\"正在重启后台服务器(版本不匹配)...\\n\")",
+  "[\"is updating\", colors.muted]": "[\"正在更新\", colors.muted]",
+  "[\"from\", colors.muted]": "[\"从\", colors.muted]",
+  "[\"to\", colors.muted]": "[\"至\", colors.muted]",
+  "[\"updated to\", colors.muted]": "[\"已更新至\", colors.muted]",
+  "[\"update paused\", colors.muted]": "[\"更新已暂停\", colors.muted]",
+  "styled(\" Ready\", colors.text)": "styled(\" 就绪\", colors.text)"
+ }
+}

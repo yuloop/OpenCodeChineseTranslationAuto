@@ -1,6 +1,12 @@
 {
-  "file": "packages/cli/src/commands/handlers/session/export.ts",
-  "replacements": {
-    "message: \"Select session to export\"": "message: \"选择要导出的会话\""
-  }
+ "file": "packages/cli/src/commands/handlers/session/export.ts",
+ "replacements": {
+  "message: \"Select session to export\"": "message: \"选择要导出的会话\"",
+  "new Error(\"Pass a session ID when running without an interactive terminal\")": "new Error(\"非交互终端中请传入会话 ID\")",
+  "intro(\"Export session\", { output: process.stderr })": "intro(\"导出会话\", { output: process.stderr })",
+  "log.error(\"No sessions found\", { output: process.stderr })": "log.error(\"未找到会话\", { output: process.stderr })",
+  "outro(\"Done\", { output: process.stderr })": "outro(\"完成\", { output: process.stderr })",
+  "cancel(\"Cancelled\", { output: process.stderr })": "cancel(\"已取消\", { output: process.stderr })",
+  "outro(\"Exporting session...\", { output: process.stderr })": "outro(\"正在导出会话...\", { output: process.stderr })"
+ }
 }

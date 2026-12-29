@@ -1,0 +1,7 @@
+{
+ "file": "packages/cli/src/services/remote-tunnel.ts",
+ "replacements": {
+  "process.stderr.write(\"Setting up remote access; this can take a minute...\" + EOL)": "process.stderr.write(\"正在设置远程访问;这可能需要一分钟...\" + EOL)",
+  "new Error(\"Timed out creating the remote access tunnel; run the command again to resume\")": "new Error(\"创建远程访问隧道超时;请再次运行命令以继续\")"
+ }
+}

@@ -3,6 +3,7 @@
   "replacements": {
     "\"exit shell mode\"": "\"退出 Shell 模式\"",
     ">agents</span>": ">智能体</span>",
-    ">commands</span>": ">命令</span>"
+    ">commands</span>": ">命令</span>",
+    "? \"shell\" : \"exit shell mode\"": "? \"Shell\" : \"退出 Shell 模式\""
   }
 }

@@ -1,0 +1,17 @@
+{
+ "file": "packages/cli/src/acp/error.ts",
+ "replacements": {
+  "return this.reason === \"models\" ? \"No models are available\" : \"No primary agents are available\"": "return this.reason === \"models\" ? \"没有可用模型\" : \"没有可用的主智能体\"",
+  "`session not found: ${error.sessionId}`": "`未找到会话: ${error.sessionId}`",
+  "`session ${error.sessionId} does not belong to cwd: ${error.cwd}`": "`会话 ${error.sessionId} 不属于当前工作目录: ${error.cwd}`",
+  "`unknown config option: ${error.configId}`": "`未知配置项: ${error.configId}`",
+  "`model not found: ${error.modelId}`": "`未找到模型: ${error.modelId}`",
+  "`effort not found: ${error.effort}`": "`未找到推理强度: ${error.effort}`",
+  "`mode not found: ${error.mode}`": "`未找到模式: ${error.mode}`",
+  "`additional directory must be an absolute path without glob characters: ${error.directory}`": "`附加目录必须是绝对路径且不能包含通配符: ${error.directory}`",
+  "\"provider authentication required\"": "\"需要提供商认证\"",
+  "`unknown auth method: ${error.methodId}`": "`未知认证方式: ${error.methodId}`",
+  "\"OpenCode server is unavailable\"": "\"OpenCode 服务器不可用\"",
+  "\"Internal service failure\"": "\"内部服务失败\""
+ }
+}

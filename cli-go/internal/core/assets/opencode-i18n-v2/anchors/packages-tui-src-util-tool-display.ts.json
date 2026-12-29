@@ -1,0 +1,6 @@
+{
+  "file": "packages/tui/src/util/tool-display.ts",
+  "replacements": {
+    "return name ? `Web Search via ${name}` : \"Web Search\"": "return name ? `网页搜索，来自 ${name}` : \"网页搜索\""
+  }
+}

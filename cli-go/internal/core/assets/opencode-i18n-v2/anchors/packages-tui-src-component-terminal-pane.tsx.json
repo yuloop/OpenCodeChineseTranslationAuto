@@ -1,0 +1,8 @@
+{
+  "file": "packages/tui/src/component/terminal-pane.tsx",
+  "replacements": {
+    "\"Persistent terminal server is out of date; restart OpenCode\"": "\"常驻终端服务器版本过旧，请重启 OpenCode\"",
+    "\"Terminal connection failed\"": "\"终端连接失败\"",
+    "\"Terminal disconnected\"": "\"终端已断开\""
+  }
+}

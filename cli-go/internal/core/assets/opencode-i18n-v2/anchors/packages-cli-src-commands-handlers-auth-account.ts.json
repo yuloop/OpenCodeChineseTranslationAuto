@@ -1,8 +1,13 @@
 {
-  "file": "packages/cli/src/commands/handlers/auth/account.ts",
-  "replacements": {
-    "message: \"Select integration\"": "message: \"选择集成\"",
-    "message: `Select ${integration.name} account to ${action}`": "message: `选择要 ${action} 的 ${integration.name} 账号`",
-    "`${credential.label} (active)`": "`${credential.label} (当前)`"
-  }
+ "file": "packages/cli/src/commands/handlers/auth/account.ts",
+ "replacements": {
+  "message: \"Select integration\"": "message: \"选择集成\"",
+  "message: `Select ${integration.name} account to ${action}`": "message: `选择要${action === \"log out\" ? \"登出\" : \"切换\"}的 ${integration.name} 账号`",
+  "`${credential.label} (active)`": "`${credential.label} (当前)`",
+  "new Error(\"No stored credentials found\")": "new Error(\"未找到已存储的凭据\")",
+  "`${integration.name} is authenticated through ${environment.join(\", \")}; unset the environment variable to disconnect`": "`${integration.name} 通过 ${environment.join(\", \")} 认证;请取消设置该环境变量以断开连接`",
+  "`No stored credentials for ${integration.name}`": "`没有 ${integration.name} 的已存储凭据`",
+  "`Credential label \"${target}\" is ambiguous. Use an ID: ${matches.map((item) => item.id).join(\", \")}`": "`凭据标签 \"${target}\" 有歧义,请使用 ID: ${matches.map((item) => item.id).join(\", \")}`",
+  "`Credential not found for ${integration.name}: ${target}`": "`未找到 ${integration.name} 的凭据: ${target}`"
+ }
 }

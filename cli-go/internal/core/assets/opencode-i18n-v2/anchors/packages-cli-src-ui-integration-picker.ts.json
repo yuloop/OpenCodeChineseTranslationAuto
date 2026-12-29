@@ -1,0 +1,14 @@
+{
+ "file": "packages/cli/src/ui/integration-picker.ts",
+ "replacements": {
+  "kind = \"integration\"": "kind = \"集成\"",
+  "category: \"MCP\" | \"Popular\" | \"Services\"": "category: \"MCP\" | \"热门\" | \"服务\"",
+  "`Select an ${kind}`": "`请选择 ${kind}`",
+  "`${color.gray(S_BAR)}\\n${symbol(this.state)}  Select ${kind}`": "`${color.gray(S_BAR)}\\n${symbol(this.state)}  选择 ${kind}`",
+  "color.dim(\"Search:\")": "color.dim(\"搜索:\")",
+  "${color.yellow(`No ${kind}s found`)}": "${color.yellow(`未找到 ${kind}`)}",
+  "\"↑/↓ navigate • Enter select\"": "\"↑/↓ 导航 • Enter 选择\"",
+  "\"↑/↓ to select • Enter: confirm • Type: to search\"": "\"↑/↓ 选择 • Enter 确认 • 输入搜索\"",
+  "throw new Error(`No ${kind} selected`)": "throw new Error(`未选择 ${kind}`)"
+ }
+}

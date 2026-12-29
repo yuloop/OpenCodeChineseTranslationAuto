@@ -1,0 +1,7 @@
+{
+ "file": "packages/cli/src/acp/compaction.ts",
+ "replacements": {
+  "message: \"Compaction cancelled\"": "message: \"压缩已取消\"",
+  "return \"Compaction failed\"": "return \"压缩失败\""
+ }
+}

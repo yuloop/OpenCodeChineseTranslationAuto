@@ -1,0 +1,9 @@
+{
+  "file": "packages/tui/src/mini/runtime.queue.ts",
+  "replacements": {
+    "status: \"compacting session\"": "status: \"正在精简会话\"",
+    "status: \"new sessions unavailable\"": "status: \"无法创建新会话\"",
+    "status: \"sending prompt\"": "status: \"正在发送提示\"",
+    "status: \"starting new session\"": "status: \"正在启动新会话\""
+  }
+}

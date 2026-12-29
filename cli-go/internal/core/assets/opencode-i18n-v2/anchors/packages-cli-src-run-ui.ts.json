@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/run/ui.ts",
+ "replacements": {
+  "Style.TEXT_DANGER_BOLD + \"Error: \" + Style.TEXT_NORMAL": "Style.TEXT_DANGER_BOLD + \"错误: \" + Style.TEXT_NORMAL"
+ }
+}

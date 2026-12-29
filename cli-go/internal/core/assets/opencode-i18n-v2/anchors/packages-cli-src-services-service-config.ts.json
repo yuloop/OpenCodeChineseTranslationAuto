@@ -1,0 +1,17 @@
+{
+ "file": "packages/cli/src/services/service-config.ts",
+ "replacements": {
+  "return `Invalid service config at ${this.path}: ${this.issue}`": "return `服务配置无效(${this.path}): ${this.issue}`",
+  "throw new Error(`Unknown service config key: ${key}`)": "throw new Error(`未知的服务配置键: ${key}`)",
+  "throw new Error(`Usage: opencode service get ${selected}`)": "throw new Error(`用法: opencode service get ${selected}`)",
+  "throw new Error(`Usage: opencode service set ${selected} <value>`)": "throw new Error(`用法: opencode service set ${selected} <value>`)",
+  "throw new Error(\"Disabled must be true or false\")": "throw new Error(\"disabled 必须为 true 或 false\")",
+  "throw new Error(\"Remote must be true or false\")": "throw new Error(\"remote 必须为 true 或 false\")",
+  "throw new Error(\"Port must be between 1 and 65535\")": "throw new Error(\"端口必须在 1 到 65535 之间\")",
+  "throw new Error(\"Usage: opencode service set env <key> <value>\")": "throw new Error(\"用法: opencode service set env <key> <value>\")",
+  "throw new Error(\"CORS must be a comma-separated list of HTTP(S) origins without paths or trailing slashes\")": "throw new Error(\"CORS 必须是以逗号分隔的 HTTP(S) 来源列表,不能包含路径或末尾斜杠\")",
+  "throw new Error(`Usage: opencode service unset ${selected}`)": "throw new Error(`用法: opencode service unset ${selected}`)",
+  "throw new Error(\"Usage: opencode service unset env <key>\")": "throw new Error(\"用法: opencode service unset env <key>\")",
+  "new Error(\"Blocked by configuration policy: remote access is turned off\")": "new Error(\"被配置策略阻止:远程访问已关闭\")"
+ }
+}

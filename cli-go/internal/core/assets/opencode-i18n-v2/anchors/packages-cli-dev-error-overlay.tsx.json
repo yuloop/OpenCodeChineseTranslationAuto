@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/dev/error-overlay.tsx",
+ "replacements": {
+  "title: \"Close hot reload error\"": "title: \"关闭热重载错误\"",
+  "group: \"Development\"": "group: \"开发\"",
+  "Error while hot reloading": "热重载时出错",
+  "· Fix the component and save to retry.": "· 请修复组件并保存以重试。"
+ }
+}

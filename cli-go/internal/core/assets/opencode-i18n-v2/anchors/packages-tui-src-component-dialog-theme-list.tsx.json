@@ -1,6 +1,7 @@
 {
   "file": "packages/tui/src/component/dialog-theme-list.tsx",
   "replacements": {
-    "title=\"Themes\"": "title=\"主题\""
+    "title=\"Themes\"": "title=\"主题\"",
+    "titlePlaceholder=\"Search themes\"": "titlePlaceholder=\"搜索主题\""
   }
 }

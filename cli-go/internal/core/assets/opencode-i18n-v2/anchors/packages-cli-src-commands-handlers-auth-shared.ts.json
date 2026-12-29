@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/commands/handlers/auth/shared.ts",
+ "replacements": {
+  "`Integration name \"${target}\" is ambiguous: ${matches.map((integration) => integration.id).join(\", \")}`": "`集成名称 \"${target}\" 有歧义: ${matches.map((integration) => integration.id).join(\", \")}`",
+  "`Integration not found: ${target}`": "`未找到集成: ${target}`",
+  "`Authentication method \"${target}\" is ambiguous`": "`认证方式 \"${target}\" 有歧义`",
+  "`Authentication method not found: ${target}${available ? `. Available: ${available}` : \"\"}`": "`未找到认证方式: ${target}${available ? `. 可用: ${available}` : \"\"}`"
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "file": "packages/tui/src/util/session.ts",
+  "replacements": {
+    "if (job.kind === \"codemode\") return { kind: \"Script\", title: scriptLabel(messages, job) }": "if (job.kind === \"codemode\") return { kind: \"脚本\", title: scriptLabel(messages, job) }",
+    "if (job.kind === \"image\") return { kind: \"Image\", title, detail: job.model }": "if (job.kind === \"image\") return { kind: \"图片\", title, detail: job.model }",
+    "return line ?? job.title ?? \"Script\"": "return line ?? job.title ?? \"脚本\"",
+    "return { kind: \"Video\", title }": "return { kind: \"视频\", title }"
+  }
+}

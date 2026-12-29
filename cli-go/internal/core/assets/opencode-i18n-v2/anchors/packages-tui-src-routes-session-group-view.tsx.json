@@ -1,8 +1,12 @@
 {
   "file": "packages/tui/src/routes/session/group-view.tsx",
   "replacements": {
+    "([name, count]) =>\n        `${count} ${count === 1 ? name : name === \"search\" || name === \"fetch\" ? `${name}es` : `${name}s`}`": "([name, count]) => `${count} ${name}`",
+    "<Show when={props.completed && thoughts().length > 1}> · {thoughts().length} steps</Show>": "<Show when={props.completed && thoughts().length > 1}> · {thoughts().length} 步</Show>",
+    "Instructions: {files()} {files() === 1 ? \"file\" : \"files\"}": "说明: {files()} {files() === 1 ? \"个文件\" : \"个文件\"}",
+    "const name =\n        tool === \"grep\" || tool === \"glob\" || tool === \"websearch\" ? \"search\" : tool === \"webfetch\" ? \"fetch\" : tool": "const name =\n        tool === \"grep\" || tool === \"glob\" || tool === \"websearch\" ? \"搜索\" : tool === \"webfetch\" ? \"获取\" : tool === \"read\" ? \"读取\" : tool === \"write\" ? \"写入\" : tool === \"edit\" ? \"编辑\" : tool === \"shell\" ? \"命令\" : tool === \"task\" || tool === \"subagent\" ? \"子智能体\" : tool === \"todowrite\" ? \"待办\" : tool === \"patch\" ? \"补丁\" : tool",
     "pending={latest() ? `Thinking: ${latest()}` : \"Thinking\"}": "pending={latest() ? `思考中: ${latest()}` : \"思考中\"}",
-    "{props.completed ? \"Thought\" : latest() ? `Thinking: ${latest()}` : \"Thinking\"}": "{props.completed ? \"思考\" : latest() ? `思考中: ${latest()}` : \"思考中\"}",
-    "<Show when={props.completed && thoughts().length > 1}> · {thoughts().length} steps</Show>": "<Show when={props.completed && thoughts().length > 1}> · {thoughts().length} 步</Show>"
+    "return `${completed() ? \"Explored\" : \"Exploring\"}: ${names.join(\", \")}`": "return `${completed() ? \"已探索\" : \"正在探索\"}: ${names.join(\", \")}`",
+    "{props.completed ? \"Thought\" : latest() ? `Thinking: ${latest()}` : \"Thinking\"}": "{props.completed ? \"思考\" : latest() ? `思考中: ${latest()}` : \"思考中\"}"
   }
 }
