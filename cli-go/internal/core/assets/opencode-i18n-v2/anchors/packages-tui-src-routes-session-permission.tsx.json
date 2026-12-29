@@ -2,7 +2,7 @@
   "file": "packages/tui/src/routes/session/permission.tsx",
   "replacements": {
     "title=\"Permission required\"": "title=\"需要权限\"",
-    "<text fg={theme.text.base}>Permission required</text>": "<text fg={theme.text.base}>需要权限</text>",
+    "<text fg={theme.text.base} flexShrink={0}>\n                  Permission required\n                </text>": "<text fg={theme.text.base} flexShrink={0}>\n                  需要权限\n                </text>",
     "title: \"Reject permission\"": "title: \"拒绝权限\"",
     "<text fg={theme.text.base}>Reject permission</text>": "<text fg={theme.text.base}>拒绝权限</text>",
     "<text fg={theme.text.muted}>Tell OpenCode what to do differently</text>": "<text fg={theme.text.muted}>告诉 OpenCode 如何处理</text>",
