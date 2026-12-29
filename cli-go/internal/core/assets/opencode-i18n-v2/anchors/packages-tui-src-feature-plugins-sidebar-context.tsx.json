@@ -3,6 +3,8 @@
   "replacements": {
     "% used": "% 已用",
     " spent": " 已花费",
-    "<b>Context</b>": "<b>上下文</b>"
+    "<b>Context</b>": "<b>上下文</b>",
+    "? \"cold start · 0% cached\" : `${value().cacheHitPercent}% cached`": "? \"冷启动 · 0% 已缓存\" : `${value().cacheHitPercent}% 已缓存`",
+    "{money.format(subagentCost())} subagents": "{money.format(subagentCost())} 子智能体"
   }
 }

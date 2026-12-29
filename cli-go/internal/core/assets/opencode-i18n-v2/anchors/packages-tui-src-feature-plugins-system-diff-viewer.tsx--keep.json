@@ -1,7 +1,6 @@
 {
   "file": "packages/tui/src/feature-plugins/system/diff-viewer.tsx",
   "replacements": {
-    "closeLabel=\"esc close\"": "closeLabel=\"esc close\"",
     " · ${props.sourceDetail}": " · ${props.sourceDetail}",
     "app.exit": "app.exit",
     "auto": "auto",
@@ -32,8 +31,6 @@
     "name": "name",
     "opencode.diffs": "opencode.diffs",
     "ref": "ref",
-    "right-click": "right-click",
-    "top": "top",
-    "unbound": "unbound"
+    "top": "top"
   }
 }

@@ -1,0 +1,7 @@
+{
+  "file": "packages/tui/src/util/presentation.ts",
+  "replacements": {
+    "Run ${reset}${bold}opencode${reset}${dim} to use ${reset}": "运行 ${reset}${bold}opencode${reset}${dim} 以使用 ${reset}",
+    "row(\"Session\", input.session.title), row(\"Continue\", `opencode -s ${input.session.sessionID}`)": "row(\"会话\", input.session.title), row(\"继续\", `opencode -s ${input.session.sessionID}`)"
+  }
+}

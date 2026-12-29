@@ -1,0 +1,7 @@
+{
+ "file": "packages/cli/src/ui/prompt.ts",
+ "replacements": {
+  "cancel(\"Cancelled\")": "cancel(\"已取消\")",
+  "outro(\"Failed\")": "outro(\"失败\")"
+ }
+}

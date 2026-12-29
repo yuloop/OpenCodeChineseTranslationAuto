@@ -1,0 +1,11 @@
+{
+  "file": "packages/tui/src/routes/session/composer/jobs-tab.tsx",
+  "replacements": {
+    "group: \"Composer\"": "group: \"组合面板\"",
+    "return mixed() ? \"Jobs\" : \"Scripts\"": "return mixed() ? \"任务\" : \"脚本\"",
+    "title: \"Cancel script\"": "title: \"取消脚本\"",
+    "title: \"Next script\"": "title: \"下一个脚本\"",
+    "title: \"Previous script\"": "title: \"上一个脚本\"",
+    "{ label: \"cancel\", shortcut:": "{ label: \"取消\", shortcut:"
+  }
+}

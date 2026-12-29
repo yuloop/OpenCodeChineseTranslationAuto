@@ -1,0 +1,8 @@
+{
+ "file": "packages/cli/src/commands/handlers/debug/heap-dump.ts",
+ "replacements": {
+  "`The server at ${endpoint.url} does not support heap dumps. Update and restart it first.`": "`${endpoint.url} 的服务器不支持堆快照。请先更新并重启它。`",
+  "`The server ignored --directory. Update and restart it to choose where snapshots go.${EOL}`": "`服务器忽略了 --directory。请更新并重启服务器以选择快照保存位置。${EOL}`",
+  "new Error(\"No background server is running. Pass --server <url> to capture a server started another way.\")": "new Error(\"没有正在运行的后台服务器。请通过 --server <url> 指定以其他方式启动的服务器。\")"
+ }
+}

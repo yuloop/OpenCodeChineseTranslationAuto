@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/acp/prompt.ts",
+ "replacements": {
+  "message: \"image content has no data or uri\"": "message: \"图像内容没有 data 或 uri\""
+ }
+}

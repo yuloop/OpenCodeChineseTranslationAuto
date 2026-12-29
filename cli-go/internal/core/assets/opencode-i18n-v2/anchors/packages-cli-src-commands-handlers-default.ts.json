@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/commands/handlers/default.ts",
+ "replacements": {
+  "`No directory or command named \"${requestedDirectory}\"`": "`没有名为 \"${requestedDirectory}\" 的目录或命令`",
+  "\"Restarting background server (version mismatch)...\\n\"": "\"正在重启后台服务器(版本不匹配)...\\n\"",
+  "\"Starting background server...\\n\"": "\"正在启动后台服务器...\\n\"",
+  "preflight.fail(\"OpenCode update could not start the new background service\")": "preflight.fail(\"OpenCode 更新无法启动新的后台服务\")"
+ }
+}

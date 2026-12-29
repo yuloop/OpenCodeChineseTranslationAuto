@@ -1,14 +1,35 @@
 {
-  "file": "packages/cli/src/services/updater.ts",
-  "replacements": {
-    "title: \"Could not check for OpenCode updates\"": "title: \"无法检查 OpenCode 更新\"",
-    "detail: `The update service returned HTTP ${response.status}.`": "detail: `更新服务返回了 HTTP ${response.status}`",
-    "title: \"Could not read the OpenCode update information\"": "title: \"无法读取 OpenCode 更新信息\"",
-    "detail: \"The update service returned incomplete release information.\"": "detail: \"更新服务返回的发布信息不完整\"",
-    "`${installNames[input.method]} could not install OpenCode`": "`${installNames[input.method]} 无法安装 OpenCode`",
-    "title: \"Could not download the OpenCode installer\"": "title: \"无法下载 OpenCode 安装程序\"",
-    "title: \"The OpenCode installer failed\"": "title: \"OpenCode 安装程序运行失败\"",
-    "title: \"Could not prepare the OpenCode upgrade\"": "title: \"无法准备 OpenCode 升级\"",
-    "message: \"This build runs from a source checkout. Use an installed OpenCode release to check for updates.\"": "message: \"此构建运行于源码检出,请使用已安装的 OpenCode 发行版检查更新\""
-  }
+ "file": "packages/cli/src/services/updater.ts",
+ "replacements": {
+  "title: \"Could not check for OpenCode updates\"": "title: \"无法检查 OpenCode 更新\"",
+  "detail: `The update service returned HTTP ${response.status}.`": "detail: `更新服务返回了 HTTP ${response.status}`",
+  "title: \"Could not read the OpenCode update information\"": "title: \"无法读取 OpenCode 更新信息\"",
+  "detail: \"The update service returned incomplete release information.\"": "detail: \"更新服务返回的发布信息不完整\"",
+  "`${installNames[input.method]} could not install OpenCode`": "`${installNames[input.method]} 无法安装 OpenCode`",
+  "title: \"Could not download the OpenCode installer\"": "title: \"无法下载 OpenCode 安装程序\"",
+  "title: \"The OpenCode installer failed\"": "title: \"OpenCode 安装程序运行失败\"",
+  "title: \"Could not prepare the OpenCode upgrade\"": "title: \"无法准备 OpenCode 升级\"",
+  "message: \"This build runs from a source checkout. Use an installed OpenCode release to check for updates.\"": "message: \"此构建运行于源码检出,请使用已安装的 OpenCode 发行版检查更新\"",
+  "return `${detail}\\n\\nOutput shortened to the last 12 lines.`": "return `${detail}\\n\\n输出已截断为最后 12 行。`",
+  "`The command exited with code ${result.code} without any error output.`": "`命令以退出码 ${result.code} 结束,且没有任何错误输出。`",
+  "title: \"Git Bash is required to update OpenCode\"": "title: \"更新 OpenCode 需要 Git Bash\"",
+  "detail: \"The OpenCode installer runs with Git Bash on Windows, and it was not found.\"": "detail: \"OpenCode 安装程序在 Windows 上通过 Git Bash 运行,但未找到 Git Bash。\"",
+  "retry: \"Install Git for Windows or set OPENCODE_GIT_BASH_PATH, then run opencode upgrade again.\"": "retry: \"请安装 Git for Windows 或设置 OPENCODE_GIT_BASH_PATH,然后再次运行 opencode upgrade。\"",
+  "retry: \"Check your network, then run opencode upgrade again.\"": "retry: \"请检查网络,然后再次运行 opencode upgrade。\"",
+  "retry: \"Try again in a few minutes.\"": "retry: \"请几分钟后重试。\"",
+  "\"Fix the issue above, then run opencode upgrade again.\"": "\"请修复上述问题,然后再次运行 opencode upgrade。\"",
+  "title: `OpenCode is managed by ${owner.name}`": "title: `OpenCode 由 ${owner.name} 管理`",
+  "detail: `This copy was installed with ${owner.name}, which keeps its own record of the installed version, so OpenCode won't update it directly.`": "detail: `此副本由 ${owner.name} 安装,它自行记录已安装版本,因此 OpenCode 不会直接更新它。`",
+  "retry: \"Run the command above, then restart OpenCode.\"": "retry: \"请运行上面的命令,然后重启 OpenCode。\"",
+  "`${error.title}. Update it with ${error.command}`": "`${error.title}。请使用 ${error.command} 更新`",
+  "new Error(`Invalid version: ${input}`)": "new Error(`无效的版本: ${input}`)",
+  "new Error(`Invalid version: ${version}`)": "new Error(`无效的版本: ${version}`)",
+  "`Failed to update with ${input.method}`": "`使用 ${input.method} 更新失败`",
+  "new Error(`Reinstall ${target} with ${method} to migrate from ${installedPackage}.`)": "new Error(`请使用 ${method} 重新安装 ${target},以从 ${installedPackage} 迁移。`)",
+  "title: `${installNames[method]} did not update this copy of OpenCode`": "title: `${installNames[method]} 未更新此 OpenCode 副本`",
+  "detail: `${installNames[method]} reported success, but ${executable} is still version ${installed ?? \"unknown\"}.`": "detail: `${installNames[method]} 报告成功,但 ${executable} 的版本仍为 ${installed ?? \"未知\"}。`",
+  "retry: `Update the copy at ${executable} with the package manager that installed it, then run opencode upgrade again.`": "retry: `请使用安装它的软件包管理器更新 ${executable} 处的副本,然后再次运行 opencode upgrade。`",
+  "\"Could not detect the installation method. Update with your package manager or download the latest release.\"": "\"无法检测安装方式。请使用软件包管理器更新,或下载最新发行版。\"",
+  "new Error(\"Installation method not found\")": "new Error(\"未找到安装方式\")"
+ }
 }

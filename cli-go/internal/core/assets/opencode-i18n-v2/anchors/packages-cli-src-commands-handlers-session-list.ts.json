@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/commands/handlers/session/list.ts",
+ "replacements": {
+  "(session.title ?? \"Untitled session\")": "(session.title ?? \"未命名会话\")"
+ }
+}

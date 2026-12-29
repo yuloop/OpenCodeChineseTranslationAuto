@@ -1,9 +1,13 @@
 {
   "file": "packages/tui/src/mini/footer.subagent.tsx",
   "replacements": {
-    "No subagent activity yet": "暂无子代理活动",
-    "\"interrupt\"": "\"中断\"",
+    "\n                tab next ": "\n                tab 下一个 ",
+    "\n              pgup/pgdn scroll\n            ": "\n              pgup/pgdn 滚动\n            ",
+    "\n            esc back\n          ": "\n            esc 返回\n          ",
     " interrupt\n                  ": " 中断\n                  ",
-    "? \"interrupt\" : \"stop\"": "? \"中断\" : \"停止\""
+    "\"interrupt\"": "\"中断\"",
+    "? \"interrupt\" : \"stop\"": "? \"中断\" : \"停止\"",
+    "No subagent activity yet": "暂无子代理活动",
+    "`${interruptHint()} interrupt`": "`${interruptHint()} 中断`"
   }
 }

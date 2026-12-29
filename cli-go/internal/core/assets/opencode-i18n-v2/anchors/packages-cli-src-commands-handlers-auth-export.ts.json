@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/commands/handlers/auth/export.ts",
+ "replacements": {
+  "\"Warning: the output contains secrets; redirect it to a file or pipe it to auth import\" + EOL": "\"警告:输出包含密钥,请将其重定向到文件或通过管道传给 auth import\" + EOL"
+ }
+}

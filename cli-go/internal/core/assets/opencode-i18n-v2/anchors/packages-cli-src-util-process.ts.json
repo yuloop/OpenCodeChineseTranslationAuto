@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/util/process.ts",
+ "replacements": {
+  "throw new Error(\"Failed to resolve CLI entrypoint\")": "throw new Error(\"无法解析 CLI 入口点\")"
+ }
+}

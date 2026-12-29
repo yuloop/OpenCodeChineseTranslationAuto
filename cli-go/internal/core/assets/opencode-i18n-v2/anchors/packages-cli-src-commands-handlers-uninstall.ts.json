@@ -1,6 +1,32 @@
 {
-  "file": "packages/cli/src/commands/handlers/uninstall.ts",
-  "replacements": {
-    "message: \"Are you sure you want to uninstall?\"": "message: \"确定要卸载吗?\""
-  }
+ "file": "packages/cli/src/commands/handlers/uninstall.ts",
+ "replacements": {
+  "message: \"Are you sure you want to uninstall?\"": "message: \"确定要卸载吗?\"",
+  "intro(\"Uninstall OpenCode\")": "intro(\"卸载 OpenCode\")",
+  "`Installation method: ${method ?? \"unknown\"}`": "`安装方式: ${method ?? \"未知\"}`",
+  "\"The following global files will be removed (shared by OpenCode versions and channels):\"": "\"将移除以下全局文件(由各 OpenCode 版本和通道共享):\"",
+  "`  Cache: ${global.cache}`": "`  缓存: ${global.cache}`",
+  "`  Stop background service and persistent terminals: ${path.join(global.state, name)}`": "`  停止后台服务和持久终端: ${path.join(global.state, name)}`",
+  "`  Shell PATH: ${file}`": "`  Shell 路径: ${file}`",
+  "`  Package: ${removal.command.join(\" \")}`": "`  软件包: ${removal.command.join(\" \")}`",
+  "`  Binary (manual removal): ${process.execPath}`": "`  二进制文件(需手动移除): ${process.execPath}`",
+  "\"Could not detect the installation method. Remove the installation manually after cleanup.\"": "\"无法检测安装方式。请在清理后手动移除安装。\"",
+  "\"Dry run - no changes made\"": "\"试运行 - 未做任何更改\"",
+  "requireInteractive(\"Use --force to uninstall without an interactive terminal, or --dry-run to preview.\")": "requireInteractive(\"非交互终端中请使用 --force 卸载,或使用 --dry-run 预览。\")",
+  "outro(\"Cancelled\")": "outro(\"已取消\")",
+  "progress.start(\"Stopping background services...\")": "progress.start(\"正在停止后台服务...\")",
+  "progress.stop(\"Background services stopped\")": "progress.stop(\"后台服务已停止\")",
+  "progress.stop(\"Failed to stop background services\", 1)": "progress.stop(\"停止后台服务失败\", 1)",
+  "progress.start(\"Removing Cache...\")": "progress.start(\"正在移除缓存...\")",
+  "progress.stop(\"Removed Cache\")": "progress.stop(\"已移除缓存\")",
+  "progress.stop(\"Failed to remove Cache\", 1)": "progress.stop(\"移除缓存失败\", 1)",
+  "`Cache: ${errorMessage(error)}`": "`缓存: ${errorMessage(error)}`",
+  "`Shell config ${file}: ${errorMessage(error)}`": "`Shell 配置 ${file}: ${errorMessage(error)}`",
+  "progress.start(`Running ${removal.command.join(\" \")}...`)": "progress.start(`正在运行 ${removal.command.join(\" \")}...`)",
+  "progress.stop(\"Package removed\")": "progress.stop(\"软件包已移除\")",
+  "progress.stop(\"Package manager uninstall failed\", 1)": "progress.stop(\"软件包管理器卸载失败\", 1)",
+  "log.warn(`Run manually: ${removal.command.join(\" \")}`)": "log.warn(`请手动运行: ${removal.command.join(\" \")}`)",
+  "log.message(\"To finish removing the binary, run:\")": "log.message(\"要完成二进制文件的移除,请运行:\")",
+  "outro(\"Done\")": "outro(\"完成\")"
+ }
 }

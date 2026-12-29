@@ -1,0 +1,12 @@
+{
+ "file": "packages/cli/src/services/server-connection.ts",
+ "replacements": {
+  "new Error(\"--server and --standalone cannot be combined\")": "new Error(\"--server 和 --standalone 不能同时使用\")",
+  "`Warning: Server at ${endpoint.url} has version ${health.version}; this client is ${OPENCODE_VERSION}. Continuing anyway.\\n`": "`警告: ${endpoint.url} 的服务器版本为 ${health.version},此客户端为 ${OPENCODE_VERSION}。仍继续运行。\\n`",
+  "new Error(\"Background server version does not match this client\")": "new Error(\"后台服务器版本与此客户端不匹配\")",
+  "`Server at ${endpoint.url} requires a password; set OPENCODE_PASSWORD`": "`${endpoint.url} 的服务器需要密码;请设置 OPENCODE_PASSWORD`",
+  "`Server at ${endpoint.url} rejected the password`": "`${endpoint.url} 的服务器拒绝了密码`",
+  "`Could not reach server at ${endpoint.url}: ${errorMessage(cause.cause ?? cause)}`": "`无法连接到服务器 ${endpoint.url}: ${errorMessage(cause.cause ?? cause)}`",
+  "`Server at ${endpoint.url} did not provide a compatible V2 health response: ${errorMessage(cause)}`": "`${endpoint.url} 的服务器未返回兼容的 V2 健康检查响应: ${errorMessage(cause)}`"
+ }
+}

@@ -1,0 +1,28 @@
+{
+  "file": "packages/tui/src/component/dialog-go-upsell.tsx",
+  "replacements": {
+    "title: \"Confirm Go option\"": "title: \"确认 Go 选项\"",
+    "title: \"Previous Go option\"": "title: \"上一个 Go 选项\"",
+    "title: \"Next Go option\"": "title: \"下一个 Go 选项\"",
+    "group: \"Dialog\"": "group: \"对话框\"",
+    "message: `Connected ${integration()?.name ?? \"OpenCode Console\"}`": "message: `已连接 ${integration()?.name ?? \"OpenCode Console\"}`",
+    "\"Authorization expired\"": "\"授权已过期\"",
+    "\"Could not open the browser. Copy the URL and continue manually.\"": "\"无法打开浏览器。请复制 URL 并手动继续。\"",
+    "message: \"Copied to clipboard\"": "message: \"已复制到剪贴板\"",
+    "title: \"Open authorization URL\"": "title: \"打开授权 URL\"",
+    "title: \"Copy authorization details\"": "title: \"复制授权详情\"",
+    "{ title: \"open\", key: \"o\" }": "{ title: \"打开\", key: \"o\" }",
+    "{ title: \"copy\", key: \"c\" }": "{ title: \"复制\", key: \"c\" }",
+    "? \"copy code\" : \"copy link\"": "? \"复制代码\" : \"复制链接\"",
+    "{ title: \"open link\", key: \"enter\", onTrigger: open }": "{ title: \"打开链接\", key: \"enter\", onTrigger: open }",
+    "\"Waiting for authorization…\"": "\"等待授权...\"",
+    "\"Starting authorization…\"": "\"正在开始授权...\"",
+    "?? \"Connect an integration\"": "?? \"连接集成\"",
+    "\n            Free limit reached\n          ": "\n            免费额度已达上限\n          ",
+    "\n                You've used today's free messages.\n              ": "\n                今天的免费消息已用完。\n              ",
+    "\n                OpenCode Go gives you reliable access to the best open-source models for $10/month.\n              ": "\n                OpenCode Go 每月 $10，可靠地使用最好的开源模型。\n              ",
+    "\n              You've used today's free messages.\n            ": "\n              今天的免费消息已用完。\n            ",
+    "\n              OpenCode Go gives you reliable access to the best open-source models for $10/month.\n            ": "\n              OpenCode Go 每月 $10，可靠地使用最好的开源模型。\n            ",
+    ">\n        {action}\n      </text>": ">\n        {action === \"don't show again\" ? \"不再显示\" : action === \"dismiss\" ? \"关闭\" : \"订阅\"}\n      </text>"
+  }
+}

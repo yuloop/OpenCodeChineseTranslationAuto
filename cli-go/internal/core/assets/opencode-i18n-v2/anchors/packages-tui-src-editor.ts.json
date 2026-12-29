@@ -1,0 +1,7 @@
+{
+  "file": "packages/tui/src/editor.ts",
+  "replacements": {
+    "\"Set $VISUAL or $EDITOR to open an external editor\"": "\"请设置 $VISUAL 或 $EDITOR 以打开外部编辑器\"",
+    "`Editor exited with ${signal ? `signal ${signal}` : `code ${code}`}`": "`编辑器已退出，${signal ? `信号 ${signal}` : `代码 ${code}`}`"
+  }
+}

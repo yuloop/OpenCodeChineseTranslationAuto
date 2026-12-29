@@ -1,0 +1,6 @@
+{
+  "file": "packages/tui/src/component/media/tile.tsx",
+  "replacements": {
+    "{props.text ?? (props.item.name ? `${props.item.kind} · ${mediaName(props.item)}` : props.item.kind)}": "{props.text ?? (props.item.name ? `${props.item.kind === \"image\" ? \"图片\" : props.item.kind === \"video\" ? \"视频\" : \"其他\"} · ${mediaName(props.item)}` : props.item.kind === \"image\" ? \"图片\" : props.item.kind === \"video\" ? \"视频\" : \"其他\")}"
+  }
+}

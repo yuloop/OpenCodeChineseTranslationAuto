@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/commands/handlers/mcp/list.ts",
+ "replacements": {
+  "process.stdout.write(\"No MCP servers configured\" + EOL)": "process.stdout.write(\"未配置 MCP 服务器\" + EOL)",
+  "return \"needs authentication\"": "return \"需要认证\"",
+  "return `failed: ${status.error}`": "return `失败: ${status.error}`",
+  "default:\n      return status.status": "default:\n      return status.status === \"connected\" ? \"已连接\" : status.status === \"disabled\" ? \"已禁用\" : status.status"
+ }
+}

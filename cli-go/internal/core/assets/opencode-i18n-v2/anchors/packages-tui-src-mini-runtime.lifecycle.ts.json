@@ -1,0 +1,6 @@
+{
+  "file": "packages/tui/src/mini/runtime.lifecycle.ts",
+  "replacements": {
+    ": \"Default model\"": ": \"默认模型\""
+  }
+}

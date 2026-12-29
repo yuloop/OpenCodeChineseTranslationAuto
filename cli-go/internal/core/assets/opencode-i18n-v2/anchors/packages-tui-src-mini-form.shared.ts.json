@@ -1,0 +1,15 @@
+{
+  "file": "packages/tui/src/mini/form.shared.ts",
+  "replacements": {
+    "`Acknowledge ${formLabel(field)}`": "`确认 ${formLabel(field)}`",
+    "field.placeholder ?? \"Type your answer\"": "field.placeholder ?? \"请输入答案\"",
+    "return \"Conditional forms are not supported in Mini yet.\"": "return \"Mini 尚不支持条件表单。\"",
+    "return \"Enter a number\"": "return \"请输入数字\"",
+    "return \"Form request failed\"": "return \"表单请求失败\"",
+    "return \"Pattern-constrained forms are not supported in Mini yet.\"": "return \"Mini 尚不支持模式约束表单。\"",
+    "return \"This form has no supported fields.\"": "return \"此表单没有支持的字段。\"",
+    "return \"This form uses an invalid field.\"": "return \"此表单使用了无效字段。\"",
+    "return \"This form uses an unknown field.\"": "return \"此表单使用了未知字段。\"",
+    "return `Field type ${field.type} is not supported in Mini yet.`": "return `Mini 尚不支持字段类型 ${field.type}。`"
+  }
+}

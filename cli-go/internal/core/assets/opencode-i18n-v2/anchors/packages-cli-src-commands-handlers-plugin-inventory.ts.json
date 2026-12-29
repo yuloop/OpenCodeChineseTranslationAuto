@@ -1,0 +1,7 @@
+{
+ "file": "packages/cli/src/commands/handlers/plugin/inventory.ts",
+ "replacements": {
+  "new Error(`Plugin is not configured: ${selected}`)": "new Error(`插件未配置: ${selected}`)",
+  "`  ${item.name}${item.version ? ` ${item.version}` : \"\"} (${item.error ? \"check failed\" : item.outdated ? \"update available\" : \"current\"})`": "`  ${item.name}${item.version ? ` ${item.version}` : \"\"} (${item.error ? \"检查失败\" : item.outdated ? \"有可用更新\" : \"当前\"})`"
+ }
+}

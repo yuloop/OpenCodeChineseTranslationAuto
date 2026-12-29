@@ -2,6 +2,8 @@
   "file": "packages/tui/src/component/prompt/index.tsx",
   "replacements": {
     "\"Manage workspaces\"": "\"管理工作空间\"",
+    "\"View image attachments\"": "\"查看图片附件\"",
+    "\"View media attachments\"": "\"查看媒体附件\"",
     "(new worktree)": "(新工作树)",
     "+{imageAttachments().length - visibleImageAttachments().length} more": "+{imageAttachments().length - visibleImageAttachments().length} 更多",
     ": \"interrupt\"}": ": \"中断\"}",
@@ -22,19 +24,23 @@
     "confirm: \"Press ctrl+d to confirm\"": "confirm: \"按 ctrl+d 确认\"",
     "description: \"recent\"": "description: \"最近\"",
     "fail(\"Failed to run command\"": "fail(\"执行命令失败\"",
+    "fail(\"Failed to run shell command\"": "fail(\"运行 shell 命令失败\"",
     "fail(\"Failed to send prompt\"": "fail(\"发送提示失败\"",
     "group: \"Prompt\"": "group: \"提示\"",
     "message: \"Connect an integration to send prompts\"": "message: \"连接集成以发送提示\"",
     "message: \"Directory is required\"": "message: \"目录不能为空\"",
     "message: \"Editor context cannot be queued\"": "message: \"编辑器上下文无法入队\"",
     "message: \"This prompt cannot be queued\"": "message: \"此提示无法入队\"",
+    "message: `${path.basename(oversized)} is over the attachment size limit, so its path was pasted as text`": "message: `${path.basename(oversized)} 超过附件大小限制，因此已将其路径作为文本粘贴`",
     "message: `${selection.providerID}/${selection.modelID} is not available in this session's location`": "message: `${selection.providerID}/${selection.modelID} 在此会话的位置不可用`",
+    "message: `Could not read ${kept.unreadable.join(\", \")} again, so the prompt was sent without ${kept.unreadable.length === 1 ? \"it\" : \"them\"}`": "message: `无法再次读取 ${kept.unreadable.join(\", \")}，因此发送提示时未包含${kept.unreadable.length === 1 ? \"它\" : \"它们\"}`",
     "store.mode === \"shell\" ? \"Shell\" :": "store.mode === \"shell\" ? \"命令行\" :",
     "title: \"Background blocking tools\"": "title: \"后台阻塞工具\"",
     "title: \"Change working directory\"": "title: \"更改工作目录\"",
     "title: \"Clear prompt\"": "title: \"清除提示\"",
     "title: \"Exit shell mode\"": "title: \"退出命令行模式\"",
     "title: \"Failed to change directory\"": "title: \"更改目录失败\"",
+    "title: \"Failed to open editor\"": "title: \"打开编辑器失败\"",
     "title: \"Interrupt session\"": "title: \"中断会话\"",
     "title: \"Model unavailable\"": "title: \"模型不可用\"",
     "title: \"Next prompt history\"": "title: \"下一条提示历史\"",
@@ -47,7 +53,6 @@
     "title: \"Stash list\"": "title: \"存储列表\"",
     "title: \"Stash pop\"": "title: \"弹出存储\"",
     "title: \"Stash prompt\"": "title: \"存储提示\"",
-    "title: \"Submit prompt\"": "title: \"提交提示\"",
-    "\"View image attachments\"": "\"查看图片附件\""
+    "title: \"Submit prompt\"": "title: \"提交提示\""
   }
 }

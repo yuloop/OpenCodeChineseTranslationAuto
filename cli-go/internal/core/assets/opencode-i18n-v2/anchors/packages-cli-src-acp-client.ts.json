@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/acp/client.ts",
+ "replacements": {
+  "message: \"Invalid session ID\"": "message: \"无效的会话 ID\""
+ }
+}

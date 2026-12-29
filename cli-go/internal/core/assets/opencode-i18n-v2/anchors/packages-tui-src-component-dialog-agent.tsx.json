@@ -1,6 +1,7 @@
 {
   "file": "packages/tui/src/component/dialog-agent.tsx",
   "replacements": {
-    "title=\"Select agent\"": "title=\"选择智能体\""
+    "title=\"Select agent\"": "title=\"选择智能体\"",
+    "titlePlaceholder=\"Search agents\"": "titlePlaceholder=\"搜索智能体\""
   }
 }

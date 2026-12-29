@@ -17,6 +17,7 @@
     "title: \"pin/unpin\"": "title: \"置顶/取消置顶\"",
     "title: \"rename\"": "title: \"重命名\"",
     "title: \"switch\"": "title: \"切换\"",
-    "title=\"Sessions\"": "title=\"会话列表\""
+    "title=\"Sessions\"": "title=\"会话列表\"",
+    "? `Search sessions in ${currentProjectName()}` : \"Search sessions\"": "? `在 ${currentProjectName()} 中搜索会话` : \"搜索会话\""
   }
 }

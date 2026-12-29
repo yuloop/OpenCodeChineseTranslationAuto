@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/commands/handlers/plugin/check.ts",
+ "replacements": {
+  "\"No package plugins found\"": "\"未找到包插件\""
+ }
+}

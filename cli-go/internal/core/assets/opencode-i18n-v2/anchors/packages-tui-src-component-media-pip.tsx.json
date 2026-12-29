@@ -1,0 +1,10 @@
+{
+  "file": "packages/tui/src/component/media/pip.tsx",
+  "replacements": {
+    "title: \"Picture-in-picture: play or pause\"": "title: \"画中画：播放或暂停\"",
+    "title: \"Picture-in-picture: open in viewer\"": "title: \"画中画：在查看器中打开\"",
+    "title: \"Picture-in-picture: close\"": "title: \"画中画：关闭\"",
+    "group: \"Media\"": "group: \"媒体\"",
+    ">Can't play this video</text>": ">无法播放此视频</text>"
+  }
+}

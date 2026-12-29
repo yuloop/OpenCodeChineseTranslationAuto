@@ -1,9 +1,12 @@
 {
   "file": "packages/tui/src/routes/session/location-missing.tsx",
   "replacements": {
-    "group=\"Session recovery\"": "group=\"会话恢复\"",
-    "title=\"Session location unavailable\"": "title=\"会话位置不可用\"",
+    "\"Choose directory\"": "\"选择目录\"",
     ">Choose another directory to continue this session.<": ">选择另一个目录以继续此会话。<",
-    "\"Choose directory\"": "\"选择目录\""
+    "choicesLabel=\"Recovery actions\"": "choicesLabel=\"恢复操作\"",
+    "group=\"Session recovery\"": "group=\"会话恢复\"",
+    "title: \"Creating workspace failed\"": "title: \"创建工作区失败\"",
+    "title: \"Failed to move session\"": "title: \"移动会话失败\"",
+    "title=\"Session location unavailable\"": "title=\"会话位置不可用\""
   }
 }

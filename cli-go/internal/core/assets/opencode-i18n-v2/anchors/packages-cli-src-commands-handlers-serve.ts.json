@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/commands/handlers/serve.ts",
+ "replacements": {
+  "new Error(\"--service and --stdio cannot be combined\")": "new Error(\"--service 和 --stdio 不能同时使用\")"
+ }
+}

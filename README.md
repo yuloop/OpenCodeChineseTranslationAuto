@@ -86,6 +86,13 @@ curl -fsSL https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAu
 
 旧版 `opencode-cli` 管理工具不再发布；已安装旧工具的用户请重新运行上面的 V2 安装脚本。
 
+## 汉化范围与统计口径
+
+- 本项目发布 Linux / Windows 终端包（CLI / TUI），不提供桌面安装包。终端二进制内嵌的 OpenCode Rune Web 沿用原版语言选择方式：URL `?language=` 参数、本地偏好和浏览器语言，其中 `zh` 表示简体中文。
+- Release 正文中的 `2040/2040` 等数字是翻译资产匹配数，不代表所有 UI 文本均已完成汉化。
+- 用户输入、模型回答、第三方组件的诊断信息与名称，以及机器需要保留的命令、参数和标识符不属于界面汉化范围，保持原样。
+- 已发布的 Release 是构建时的产物快照；仓库后续的翻译或代码更新需重新构建并发布后才会生效。
+
 ## 自动构建流程
 
 ```text
@@ -94,7 +101,7 @@ curl -fsSL https://raw.githubusercontent.com/yuloop/OpenCodeChineseTranslationAu
 dev 日更：上游 dev commit ──┘       → --version / PE / serve 冒烟 → SHA256SUMS → Release
 ```
 
-- 翻译门禁按 100% 目标统计；失配时在 Release 正文中明确告警，但不再阻断整个发布线。
+- 翻译门禁按 100% 目标资产匹配统计；失配时在 Release 正文中明确告警，但不再阻断整个发布线。该统计只反映翻译资产与源码锚点的匹配情况，不等同于 UI 汉化覆盖率。
 - Linux 产物必须通过 `--version` 和 `serve` 启动冒烟；Windows 产物在 Linux runner 上校验 PE 结构。
 - Bun 版本跟随上游根 `package.json` 的 `packageManager`，不再写死。
 - 正式版标记为 GitHub `Latest`；dev 日更版始终为 prerelease，不抢占 `Latest`。

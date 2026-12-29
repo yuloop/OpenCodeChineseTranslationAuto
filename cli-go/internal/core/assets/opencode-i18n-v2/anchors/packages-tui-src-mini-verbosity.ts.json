@@ -1,0 +1,9 @@
+{
+  "file": "packages/tui/src/mini/verbosity.ts",
+  "replacements": {
+    "custom: \"Custom\"": "custom: \"自定义\"",
+    "default: \"Default\"": "default: \"默认\"",
+    "everything: \"Everything\"": "everything: \"全部\"",
+    "quiet: \"Quiet\"": "quiet: \"安静\""
+  }
+}

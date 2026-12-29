@@ -1,0 +1,11 @@
+{
+ "file": "packages/cli/src/services/port-owner.ts",
+ "replacements": {
+  "return \"Configure another port with `opencode service set port <port>` and start the service again.\"": "return \"请通过 `opencode service set port <port>` 配置其他端口,然后重新启动服务。\"",
+  "const configure = \"configure another port with `opencode service set port <port>`. Then start the service again.\"": "const configure = \"通过 `opencode service set port <port>` 配置其他端口,然后重新启动服务。\"",
+  "return `If an OpenCode process stopped responding, end opencode.exe, opencode-cli.exe or bun.exe in Task Manager's Details tab, or ${configure}`": "return `如果有 OpenCode 进程停止响应,请在任务管理器的\"详细信息\"选项卡中结束 opencode.exe、opencode-cli.exe 或 bun.exe,或${configure}`",
+  "const end = `end it in Task Manager's Details tab or with \\`taskkill /PID ${holder[1]} /F\\``": "const end = `在任务管理器的\"详细信息\"选项卡中结束它,或运行 \\`taskkill /PID ${holder[1]} /F\\``",
+  "return `If it is an OpenCode process that stopped responding, ${end}; otherwise ${configure}`": "return `如果它是停止响应的 OpenCode 进程,请${end};否则请${configure}`",
+  "return `It is likely an OpenCode process that stopped responding: ${end}, or ${configure}`": "return `它很可能是停止响应的 OpenCode 进程:请${end},或${configure}`"
+ }
+}

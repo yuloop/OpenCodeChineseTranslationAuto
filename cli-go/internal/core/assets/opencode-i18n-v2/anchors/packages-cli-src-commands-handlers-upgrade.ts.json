@@ -1,0 +1,16 @@
+{
+ "file": "packages/cli/src/commands/handlers/upgrade.ts",
+ "replacements": {
+  "intro(\"Upgrade\")": "intro(\"升级\")",
+  "new Error(\"Could not detect the installation method. Pass --method to choose how to upgrade OpenCode.\")": "new Error(\"无法检测安装方式。请传入 --method 选择如何升级 OpenCode。\")",
+  "`Using method: ${method}`": "`使用方式: ${method}`",
+  "`OpenCode upgrade skipped: ${version} is already installed`": "`已跳过 OpenCode 升级: ${version} 已安装`",
+  "outro(\"Done\")": "outro(\"完成\")",
+  "`From ${OPENCODE_VERSION} → ${version}`": "`从 ${OPENCODE_VERSION} → ${version}`",
+  "progress.start(\"Upgrading...\")": "progress.start(\"正在升级...\")",
+  "progress.stop(\"Upgrade complete\")": "progress.stop(\"升级完成\")",
+  "progress.stop(\"Upgrade failed\", 1)": "progress.stop(\"升级失败\", 1)",
+  "field(\"Command\", line(error.command))": "field(\"命令\", line(error.command))",
+  "field(\"Retry\", line(error.retry))": "field(\"重试\", line(error.retry))"
+ }
+}

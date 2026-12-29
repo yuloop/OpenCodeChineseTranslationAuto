@@ -1,0 +1,12 @@
+{
+ "file": "packages/cli/src/commands/handlers/auth/switch.ts",
+ "replacements": {
+  "requireInteractive(\"Pass an integration ID or name when running without an interactive terminal\")": "requireInteractive(\"非交互终端中请传入集成 ID 或名称\")",
+  "requireInteractive(\"Pass a credential ID or label when running without an interactive terminal\")": "requireInteractive(\"非交互终端中请传入凭据 ID 或标签\")",
+  "intro(\"Switch account\")": "intro(\"切换账号\")",
+  "progress.start(\"Switching account...\")": "progress.start(\"正在切换账号...\")",
+  "`Switched account for ${integration.name}`": "`已切换 ${integration.name} 的账号`",
+  "progress.stop(\"Failed to switch account\", 1)": "progress.stop(\"切换账号失败\", 1)",
+  "outro(\"Done\")": "outro(\"完成\")"
+ }
+}

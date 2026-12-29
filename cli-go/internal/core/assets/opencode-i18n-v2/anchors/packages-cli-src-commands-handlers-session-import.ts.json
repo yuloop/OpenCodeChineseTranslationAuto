@@ -1,0 +1,10 @@
+{
+ "file": "packages/cli/src/commands/handlers/session/import.ts",
+ "replacements": {
+  "`Failed to fetch session data: ${response.statusText}`": "`获取会话数据失败: ${response.statusText}`",
+  "`Failed to read session data: ${cause instanceof Error ? cause.message : String(cause)}`": "`读取会话数据失败: ${cause instanceof Error ? cause.message : String(cause)}`",
+  "`Session already exists${EOL}`": "`会话已存在${EOL}`",
+  "`Failed to import session: ${response.statusText}`": "`导入会话失败: ${response.statusText}`",
+  "`Imported session: ${imported.data.id}${EOL}`": "`已导入会话: ${imported.data.id}${EOL}`"
+ }
+}

@@ -7,6 +7,7 @@
     "message: \"Run /plugins to view details.\"": "message: \"运行 /plugins 查看详情\"",
     "label: \"Open plugins\"": "label: \"打开插件\"",
     "`Plugin failed: ${serverPluginName(first)}`": "`插件失败: ${serverPluginName(first)}`",
-    "`${failed.length} plugins failed`": "`${failed.length} 个插件失败`"
+    "`${failed.length} plugins failed`": "`${failed.length} 个插件失败`",
+    "\"Run /plugins to view details.\"": "\"运行 /plugins 查看详情\""
   }
 }

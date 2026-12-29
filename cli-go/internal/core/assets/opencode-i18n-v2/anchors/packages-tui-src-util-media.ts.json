@@ -1,0 +1,6 @@
+{
+  "file": "packages/tui/src/util/media.ts",
+  "replacements": {
+    "`Not a media ref: ${uri}`": "`不是媒体引用: ${uri}`"
+  }
+}

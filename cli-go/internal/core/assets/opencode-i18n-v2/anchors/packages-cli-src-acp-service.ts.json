@@ -1,7 +1,9 @@
 {
-  "file": "packages/cli/src/acp/service.ts",
-  "replacements": {
-    "description: \"Run `opencode auth login` in the terminal\"": "description: \"在终端中运行 `opencode auth login`\"",
-    "label: \"OpenCode Login\"": "label: \"OpenCode 登录\""
-  }
+ "file": "packages/cli/src/acp/service.ts",
+ "replacements": {
+  "description: \"Run `opencode auth login` in the terminal\"": "description: \"在终端中运行 `opencode auth login`\"",
+  "label: \"OpenCode Login\"": "label: \"OpenCode 登录\"",
+  "name: \"Login with opencode\"": "name: \"使用 opencode 登录\"",
+  "message: \"Only stdio and HTTP MCP servers are supported\"": "message: \"仅支持 stdio 和 HTTP MCP 服务器\""
+ }
 }

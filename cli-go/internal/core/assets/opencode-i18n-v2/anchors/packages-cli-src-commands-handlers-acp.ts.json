@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/commands/handlers/acp.ts",
+ "replacements": {
+  "`incoming message exceeded the ${connection.signal.reason.maxMessageBytes / 1024 / 1024} MiB limit`": "`收到的消息超过 ${connection.signal.reason.maxMessageBytes / 1024 / 1024} MiB 限制`",
+  "onSuccess: (code) => `code ${code}`": "onSuccess: (code) => `退出码 ${code}`",
+  "error.cause instanceof CrossSpawnSpawner.KilledBySignal ? `signal ${error.cause.signal}` : error.message": "error.cause instanceof CrossSpawnSpawner.KilledBySignal ? `信号 ${error.cause.signal}` : error.message",
+  "`server exited unexpectedly (${reason})`": "`服务器意外退出(${reason})`"
+ }
+}

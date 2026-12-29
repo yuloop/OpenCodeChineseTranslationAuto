@@ -1,0 +1,6 @@
+{
+  "file": "packages/tui/src/mini/session.shared.ts",
+  "replacements": {
+    "\"inline attachment\"": "\"内联附件\""
+  }
+}

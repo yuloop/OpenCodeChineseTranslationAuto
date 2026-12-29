@@ -10,6 +10,10 @@
     "placeholder: \"Ask anything\"": "placeholder: \"随便问点什么\"",
     "group: \"Dialog\"": "group: \"对话框\"",
     "title: \"copy\"": "title: \"复制\"",
-    "title: \"copy response\"": "title: \"复制回答\""
+    "title: \"copy response\"": "title: \"复制回答\"",
+    "title: \"Close /btw side thread\"": "title: \"关闭 /btw 侧边线程\"",
+    "? \"Dock /btw side thread\" : \"Expand /btw side thread\"": "? \"停靠 /btw 侧边线程\" : \"展开 /btw 侧边线程\"",
+    "title: \"Back to main session\"": "title: \"返回主会话\"",
+    "{ title: \"scroll\", key: \"j/k ↑/↓\" }": "{ title: \"滚动\", key: \"j/k ↑/↓\" }"
   }
 }

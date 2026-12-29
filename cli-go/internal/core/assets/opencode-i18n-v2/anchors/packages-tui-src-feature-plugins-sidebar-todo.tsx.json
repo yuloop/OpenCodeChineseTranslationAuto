@@ -1,0 +1,7 @@
+{
+  "file": "packages/tui/src/feature-plugins/sidebar/todo.tsx",
+  "replacements": {
+    "<b>Todo</b>": "<b>待办</b>",
+    "> ({remaining()} remaining)</span>": "> (剩余 {remaining()})</span>"
+  }
+}

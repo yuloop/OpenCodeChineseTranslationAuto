@@ -1,0 +1,7 @@
+{
+  "file": "packages/tui/src/feature-plugins/sidebar/limit.tsx",
+  "replacements": {
+    "<b>Limit</b>": "<b>限额</b>",
+    "{formatDollars(value().left)} remaining": "{formatDollars(value().left)} 剩余"
+  }
+}

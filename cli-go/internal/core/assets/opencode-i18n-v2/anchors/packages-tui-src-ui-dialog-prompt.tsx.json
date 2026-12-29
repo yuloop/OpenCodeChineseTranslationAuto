@@ -7,6 +7,7 @@
     "{props.busyText ?? \"Working…\"}": "{props.busyText ?? \"处理中...\"}",
     "<text fg={theme.text.muted}>processing…</text>": "<text fg={theme.text.muted}>处理中...</text>",
     "title: \"submit\", command: \"dialog.prompt.submit\"": "title: \"提交\", command: \"dialog.prompt.submit\"",
-    "placeholder={props.placeholder ?? \"Enter text\"}": "placeholder={props.placeholder ?? \"输入文本\"}"
+    "placeholder={props.placeholder ?? \"Enter text\"}": "placeholder={props.placeholder ?? \"输入文本\"}",
+    "{ label: \"Submit\", run: confirm }": "{ label: \"提交\", run: confirm }"
   }
 }

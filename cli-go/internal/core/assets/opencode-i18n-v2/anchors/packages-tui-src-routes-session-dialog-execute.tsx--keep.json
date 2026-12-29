@@ -1,7 +1,6 @@
 {
   "file": "packages/tui/src/routes/session/dialog-execute.tsx",
   "replacements": {
-    "key: \"↑/↓\"": "key: \"↑/↓\"",
-    "title: \"back\", key: \"esc\"": "title: \"back\", key: \"esc\""
+    "key: \"↑/↓\"": "key: \"↑/↓\""
   }
 }

@@ -1,7 +1,28 @@
 {
   "file": "packages/tui/src/util/form.ts",
   "replacements": {
-    "label: \"Yes\"": "label: \"是\"",
-    "label: \"No\"": "label: \"否\""
+    "\"Answer required\"": "\"请填写答案\"",
+    "\"Expected a URL\"": "\"应为 URL\"",
+    "\"Expected a date (YYYY-MM-DD)\"": "\"应为日期 (YYYY-MM-DD)\"",
+    "\"Expected a date and time\"": "\"应为日期和时间\"",
+    "\"Expected a number\"": "\"应为数字\"",
+    "\"Expected an email address\"": "\"应为电子邮件地址\"",
+    "\"Expected an integer\"": "\"应为整数\"",
+    "\"Expected selections\"": "\"应为选项列表\"",
+    "\"Expected text\"": "\"应为文本\"",
+    "\"Expected yes or no\"": "\"应为是或否\"",
+    "\"Select an available option\"": "\"请选择可用选项\"",
+    "\"Select at least one option\"": "\"请至少选择一项\"",
+    "\"Select only available options\"": "\"只能选择可用选项\"",
+    "`Invalid pattern: ${field.pattern}`": "`无效模式: ${field.pattern}`",
+    "`Must be at least ${field.minLength} characters`": "`至少需要 ${field.minLength} 个字符`",
+    "`Must be at least ${field.minimum}`": "`至少为 ${field.minimum}`",
+    "`Must be at most ${field.maxLength} characters`": "`最多 ${field.maxLength} 个字符`",
+    "`Must be at most ${field.maximum}`": "`最多为 ${field.maximum}`",
+    "`Must match pattern: ${field.pattern}`": "`必须匹配模式: ${field.pattern}`",
+    "`Select at least ${field.minItems}`": "`请至少选择 ${field.minItems} 项`",
+    "`Select at most ${field.maxItems}`": "`最多选择 ${field.maxItems} 项`",
+    "label: \"No\"": "label: \"否\"",
+    "label: \"Yes\"": "label: \"是\""
   }
 }

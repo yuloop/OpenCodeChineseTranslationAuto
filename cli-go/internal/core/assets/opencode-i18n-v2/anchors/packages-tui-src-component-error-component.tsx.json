@@ -13,6 +13,8 @@
     "✓ Copied": "✓ 已复制",
     "title=\" Error \"": "title=\" 错误 \"",
     "title=\" Stack trace \"": "title=\" 堆栈跟踪 \"",
-    "\"Clipboard write failed. Try again or report the crash manually.\"": "\"剪贴板写入失败。请重试或手动报告崩溃。\""
+    "\"Clipboard write failed. Try again or report the crash manually.\"": "\"剪贴板写入失败。请重试或手动报告崩溃。\"",
+    "\"No stack trace available.\"": "\"无可用堆栈跟踪。\"",
+    "\"Reported automatically from the OpenCode crash screen. If you can, describe what you were doing when it crashed.\"": "\"由 OpenCode 崩溃界面自动报告。如果可以，请描述崩溃时你正在做什么。\""
   }
 }

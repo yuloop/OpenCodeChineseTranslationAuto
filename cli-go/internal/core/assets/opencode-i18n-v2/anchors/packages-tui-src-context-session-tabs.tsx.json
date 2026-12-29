@@ -1,0 +1,6 @@
+{
+  "file": "packages/tui/src/context/session-tabs.tsx",
+  "replacements": {
+    "message: session.attention === \"permission\" ? \"Permission needs input\" : \"Input needs response\"": "message: session.attention === \"permission\" ? \"权限需要处理\" : \"输入需要响应\""
+  }
+}

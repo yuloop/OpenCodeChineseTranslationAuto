@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/node/target.ts",
+ "replacements": {
+  "throw new Error(`Unsupported Node executable target: ${platform}-${arch}`)": "throw new Error(`不支持的 Node 可执行目标: ${platform}-${arch}`)"
+ }
+}

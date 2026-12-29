@@ -1,6 +1,11 @@
 {
   "file": "packages/tui/src/mini/entry.body.ts",
   "replacements": {
-    "\"Image\"": "\"图片\""
+    "\"Image\"": "\"图片\"",
+    "`${lead}_Thinking:_ ${body.slice(mark.length).trimStart()}`": "`${lead}_思考:_ ${body.slice(mark.length).trimStart()}`",
+    "`-${item.deletions ?? 0} lines`": "`-${item.deletions ?? 0} 行`",
+    "const mark = \"Thinking:\"": "const mark = \"思考:\"",
+    "textBody(\"assistant interrupted\")": "textBody(\"助手回复已中断\")",
+    "textBody(\"reasoning interrupted\")": "textBody(\"思考已中断\")"
   }
 }

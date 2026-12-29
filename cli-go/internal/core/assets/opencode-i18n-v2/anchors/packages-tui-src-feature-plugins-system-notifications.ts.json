@@ -1,6 +1,9 @@
 {
   "file": "packages/tui/src/feature-plugins/system/notifications.ts",
   "replacements": {
-    "title: \"Session failed\"": "title: \"会话失败\""
+    "title: \"Session failed\"": "title: \"会话失败\"",
+    "\"Session done\"": "\"会话已完成\"",
+    "\"Input needs response\"": "\"输入需要响应\"",
+    "\"Permission needs input\"": "\"权限需要处理\""
   }
 }

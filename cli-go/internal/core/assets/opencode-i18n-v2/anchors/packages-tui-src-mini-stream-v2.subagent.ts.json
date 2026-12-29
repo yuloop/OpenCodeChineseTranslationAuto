@@ -1,8 +1,12 @@
 {
   "file": "packages/tui/src/mini/stream-v2.subagent.ts",
   "replacements": {
+    "(part.name === \"subagent\" ? \"running subagent\" : `running ${part.name}`)": "(part.name === \"subagent\" ? \"正在运行子智能体\" : `正在运行 ${part.name}`)",
+    "const FALLBACK_LABEL = \"Subagent\"": "const FALLBACK_LABEL = \"子智能体\"",
+    "new Error(\"Permission source message is unavailable\")": "new Error(\"权限来源消息不可用\")",
+    "new Error(\"Permission source tool is unavailable\")": "new Error(\"权限来源工具不可用\")",
+    "text: `Thinking: ${event.data.text}`": "text: `思考: ${event.data.text}`",
     "text: `Thinking: ${item.text}`": "text: `思考: ${item.text}`",
-    "text: `Thinking: ${update.text}`": "text: `思考: ${update.text}`",
-    "text: `Thinking: ${event.data.text}`": "text: `思考: ${event.data.text}`"
+    "text: `Thinking: ${update.text}`": "text: `思考: ${update.text}`"
   }
 }

@@ -1,7 +1,13 @@
 {
   "file": "packages/tui/src/mini/runtime.ts",
   "replacements": {
+    "status: \"failed to start new session\"": "status: \"启动新会话失败\"",
+    "status: \"no variants available\"": "status: \"没有可用变体\"",
+    "status: `model ${model.modelID}`": "status: `模型 ${model.modelID}`",
+    "status: `variant ${variant} unavailable`": "status: `变体 ${variant} 不可用`",
+    "status: state.activeVariant ? `variant ${state.activeVariant}` : \"variant default\"": "status: state.activeVariant ? `变体 ${state.activeVariant}` : \"默认变体\"",
+    "text: `new session ${state.sessionID}`": "text: `新会话 ${state.sessionID}`",
     "text: `startup ${Math.max(0, Math.round(input.host.startup.now() - start))}ms`": "text: `启动 ${Math.max(0, Math.round(input.host.startup.now() - start))}ms`",
-    "text: `new session ${state.sessionID}`": "text: `新会话 ${state.sessionID}`"
+    "throw new Error(\"Failed to create session\")": "throw new Error(\"创建会话失败\")"
   }
 }

@@ -61,6 +61,27 @@
     "{props.label ?? \"help\"}": "{props.label ?? \"帮助\"}",
     "title: \"Go to the start of the diff\"": "title: \"转到差异开头\"",
     "title: \"Go to the end of the diff\"": "title: \"转到差异结尾\"",
-    "title=\"Diff shortcuts\"": "title=\"差异快捷键\""
+    "title=\"Diff shortcuts\"": "title=\"差异快捷键\"",
+    "label: \"All\"": "label: \"全部\"",
+    "label: \"Committed\"": "label: \"已提交\"",
+    "label: \"Uncommitted\"": "label: \"未提交\"",
+    "label: \"Last turn\"": "label: \"上一轮\"",
+    "description: \"Latest session turn\"": "description: \"最近一次会话轮次\"",
+    "title: \"Toggle diff viewer full screen\"": "title: \"切换差异查看器全屏\"",
+    "label: \"Full screen / split view\"": "label: \"全屏 / 分屏视图\"",
+    "label: \"Close diff viewer\"": "label: \"关闭差异查看器\"",
+    "{docked() ? \" focus prompt\" : \" close\"}": "{docked() ? \" 聚焦提示词\" : \" 关闭\"}",
+    "label=\"see all\"": "label=\"查看全部\"",
+    "closeLabel=\"esc close\"": "closeLabel=\"esc 关闭\"",
+    "{ shortcut: () => \"right-click\"": "{ shortcut: () => \"右键\"",
+    "row.shortcut() || \"unbound\"": "row.shortcut() || \"未绑定\"",
+    "\"Diff unavailable\"": "\"差异不可用\"",
+    "\"vs HEAD\"": "\"对比 HEAD\"",
+    "\"Base or diff unavailable\"": "\"基准或差异不可用\"",
+    "\"Resolving diff…\"": "\"正在解析差异...\"",
+    "\"Base not reported\"": "\"未报告基准\"",
+    "`vs ${base.name}`": "`对比 ${base.name}`",
+    "titleView: \"Base\".padEnd(11)": "titleView: \"基准\" + \" \".repeat(Math.max(0, 11 - Bun.stringWidth(\"基准\")))",
+    "titleView: DIFF_SOURCES[source].label.padEnd(11)": "titleView: DIFF_SOURCES[source].label + \" \".repeat(Math.max(0, 11 - Bun.stringWidth(DIFF_SOURCES[source].label)))"
   }
 }

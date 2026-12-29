@@ -1,0 +1,7 @@
+{
+ "file": "packages/cli/src/commands/handlers/mcp/logout.ts",
+ "replacements": {
+  "`No stored credentials for ${input.name}`": "`没有 ${input.name} 的已存储凭据`",
+  "`Removed OAuth credentials for ${input.name}`": "`已移除 ${input.name} 的 OAuth 凭据`"
+ }
+}

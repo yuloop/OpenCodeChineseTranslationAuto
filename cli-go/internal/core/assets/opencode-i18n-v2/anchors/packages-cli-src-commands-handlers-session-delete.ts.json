@@ -1,0 +1,6 @@
+{
+ "file": "packages/cli/src/commands/handlers/session/delete.ts",
+ "replacements": {
+  "`Session ${input.sessionID} deleted${EOL}`": "`会话 ${input.sessionID} 已删除${EOL}`"
+ }
+}

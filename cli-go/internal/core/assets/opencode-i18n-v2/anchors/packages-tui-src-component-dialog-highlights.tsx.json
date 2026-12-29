@@ -1,0 +1,17 @@
+{
+  "file": "packages/tui/src/component/dialog-highlights.tsx",
+  "replacements": {
+    "title: \"Close highlights\"": "title: \"关闭版本亮点\"",
+    "title: \"Scroll up\"": "title: \"向上滚动\"",
+    "title: \"Scroll down\"": "title: \"向下滚动\"",
+    "title: \"Previous page\"": "title: \"上一页\"",
+    "title: \"Next page\"": "title: \"下一页\"",
+    "title: \"Scroll to top\"": "title: \"滚动到顶部\"",
+    "title: \"Scroll to bottom\"": "title: \"滚动到底部\"",
+    "group: \"Dialog\"": "group: \"对话框\"",
+    "`What's new in ${props.version}`": "`新版本内容 ${props.version}`",
+    "{ title: \"ok\", key: \"enter\", onTrigger: () => dialog.clear() }": "{ title: \"确定\", key: \"enter\", onTrigger: () => dialog.clear() }",
+    "{ title: \"scroll\", key: \"↑/↓\" }": "{ title: \"滚动\", key: \"↑/↓\" }",
+    "<text fg={theme.text.action.primary.focused}>ok</text>": "<text fg={theme.text.action.primary.focused}>确定</text>"
+  }
+}

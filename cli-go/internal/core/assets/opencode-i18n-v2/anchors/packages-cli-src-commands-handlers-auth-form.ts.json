@@ -1,12 +1,36 @@
 {
-  "file": "packages/cli/src/commands/handlers/auth/form.ts",
-  "replacements": {
-    "\"Continue after completing this step?\"": "\"完成此步骤后继续?\"",
-    "label: \"Yes\"": "label: \"是\"",
-    "label: \"Skip\"": "label: \"跳过\"",
-    "label: \"Type another value\"": "label: \"输入其他值\"",
-    "message: \"Enter value\"": "message: \"输入值\"",
-    "\"Type your own answer\"": "\"输入自定义答案\"",
-    "label: \"No\"": "label: \"否\""
-  }
+ "file": "packages/cli/src/commands/handlers/auth/form.ts",
+ "replacements": {
+  "\"Continue after completing this step?\"": "\"完成此步骤后继续?\"",
+  "label: \"Yes\"": "label: \"是\"",
+  "label: \"Skip\"": "label: \"跳过\"",
+  "label: \"Type another value\"": "label: \"输入其他值\"",
+  "message: \"Enter value\"": "message: \"输入值\"",
+  "\"Type your own answer\"": "\"输入自定义答案\"",
+  "label: \"No\"": "label: \"否\"",
+  "new Error(\"Expected --answer key=value\")": "new Error(\"应为 --answer key=value\")",
+  "`Unknown form field: ${key}`": "`未知表单字段: ${key}`",
+  "`Form field is not active: ${field.key}`": "`表单字段未激活: ${field.key}`",
+  "`External form field requires interactive confirmation: ${field.key}`": "`外部表单字段需要交互式确认: ${field.key}`",
+  "`Expected a JSON value for form field: ${field.key}`": "`表单字段需要 JSON 值: ${field.key}`",
+  "requireInteractive(\"API key input requires an interactive terminal\")": "requireInteractive(\"API 密钥输入需要交互式终端\")",
+  "requireInteractive(\"Authentication form input requires an interactive terminal\")": "requireInteractive(\"认证表单输入需要交互式终端\")",
+  "`${message || \"External step\"} is required`": "`${message || \"外部步骤\"} 为必填项`",
+  "`Select at least ${field.minItems}`": "`至少选择 ${field.minItems} 项`",
+  "`Select at most ${field.maxItems}`": "`最多选择 ${field.maxItems} 项`",
+  "return value ? undefined : \"Required\"": "return value ? undefined : \"必填\"",
+  "field.required ? \"Required\" : undefined": "field.required ? \"必填\" : undefined",
+  "!value ? \"Required\" : undefined": "!value ? \"必填\" : undefined",
+  "return \"Expected a number\"": "return \"应为数字\"",
+  "return \"Expected an integer\"": "return \"应为整数\"",
+  "`Must be at least ${field.minimum}`": "`不能小于 ${field.minimum}`",
+  "`Must be at most ${field.maximum}`": "`不能大于 ${field.maximum}`",
+  "`Must be at least ${field.minLength} characters`": "`至少需要 ${field.minLength} 个字符`",
+  "`Must be at most ${field.maxLength} characters`": "`最多允许 ${field.maxLength} 个字符`",
+  "return \"Invalid format\"": "return \"格式无效\"",
+  "return \"Expected a URL\"": "return \"应为 URL\"",
+  "return \"Expected an email address\"": "return \"应为电子邮箱地址\"",
+  "return \"Expected a date\"": "return \"应为日期\"",
+  "return \"Expected a date and time\"": "return \"应为日期和时间\""
+ }
 }

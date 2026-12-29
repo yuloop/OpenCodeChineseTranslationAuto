@@ -20,6 +20,7 @@
     "queued_prompt.delete": "queued_prompt.delete",
     "read": "read",
     "reasoning": "reasoning",
+    "rejected permission": "rejected permission",
     "rendered": "rendered",
     "shell": "shell",
     "streaming": "streaming",

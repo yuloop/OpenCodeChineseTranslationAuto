@@ -1,0 +1,8 @@
+{
+ "file": "packages/cli/src/acp/elicitation.ts",
+ "replacements": {
+  "other(field, \"Type your own answer\")": "other(field, \"输入自定义答案\")",
+  "other(field, \"Add your own answer\")": "other(field, \"添加自定义答案\")",
+  "title: `${field.title ?? field.key} (other)`": "title: `${field.title ?? field.key} (其他)`"
+ }
+}

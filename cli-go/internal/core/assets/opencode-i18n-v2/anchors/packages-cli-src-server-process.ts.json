@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/server-process.ts",
+ "replacements": {
+  "new Error(\"Missing server password\")": "new Error(\"缺少服务器密码\")",
+  "`Managed service port ${port} on ${hostname} is already in use by ${owner ?? \"another process\"}. `": "`托管服务端口 ${port}(${hostname})已被 ${owner ?? \"另一个进程\"} 占用。 `",
+  "`Managed service port ${port} on ${hostname} is in a range Windows reserves (${range}). `": "`托管服务端口 ${port}(${hostname})位于 Windows 保留的端口范围内(${range})。 `",
+  "\"Configure another port with `opencode service set port <port>` and start the service again.\"": "\"请通过 `opencode service set port <port>` 配置其他端口,然后重新启动服务。\""
+ }
+}

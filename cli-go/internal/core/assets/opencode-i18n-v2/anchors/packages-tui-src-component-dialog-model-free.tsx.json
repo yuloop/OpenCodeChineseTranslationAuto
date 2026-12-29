@@ -1,0 +1,9 @@
+{
+  "file": "packages/tui/src/component/dialog-model-free.tsx",
+  "replacements": {
+    "title=\"Free models\"": "title=\"免费模型\"",
+    "description=\"Connect a provider for access to more models\"": "description=\"连接提供商以使用更多模型\"",
+    "title: \"connect provider\"": "title: \"连接提供商\"",
+    "? \"unfavorite\" : \"favorite\"": "? \"取消收藏\" : \"收藏\""
+  }
+}

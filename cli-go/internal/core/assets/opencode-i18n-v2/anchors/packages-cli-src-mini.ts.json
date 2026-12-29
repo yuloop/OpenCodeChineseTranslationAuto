@@ -1,0 +1,10 @@
+{
+ "file": "packages/cli/src/mini.ts",
+ "replacements": {
+  "fail(\"opencode mini requires a TTY stdout\")": "fail(\"opencode mini 需要 TTY 标准输出\")",
+  "fail(\"--replay-limit must be a positive integer\")": "fail(\"--replay-limit 必须为正整数\")",
+  "fail(\"--fork requires --continue or --session\")": "fail(\"--fork 需要与 --continue 或 --session 一起使用\")",
+  "new MiniInputError(\"--model must use the format provider/model[#variant]\")": "new MiniInputError(\"--model 必须使用 provider/model[#variant] 格式\")",
+  "process.stderr.write(`\\x1b[91m\\x1b[1mError: \\x1b[0m${message}\\n`)": "process.stderr.write(`\\x1b[91m\\x1b[1m错误: \\x1b[0m${message}\\n`)"
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "file": "packages/cli/src/services/standalone.ts",
+ "replacements": {
+  "throw new Error(\"Failed to resolve standalone server command\")": "throw new Error(\"无法解析独立服务器命令\")",
+  "new Error(\"Standalone server exited before reporting readiness\")": "new Error(\"独立服务器在报告就绪前退出\")",
+  "`Standalone server did not report readiness within ${Duration.format(timeout)}; `": "`独立服务器未在 ${Duration.format(timeout)} 内报告就绪; `",
+  "\"set OPENCODE_PRINT_LOGS=1 to see its logs\"": "\"设置 OPENCODE_PRINT_LOGS=1 查看其日志\""
+ }
+}

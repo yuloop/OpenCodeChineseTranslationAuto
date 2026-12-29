@@ -1,0 +1,13 @@
+{
+ "file": "packages/cli/src/commands/handlers/plugin/add.ts",
+ "replacements": {
+  "new Error(\"Plugin target must be an npm registry package or Git package specifier\")": "new Error(\"插件目标必须是 npm registry 软件包或 Git 软件包指定符\")",
+  "`Plugin package has no server, GUI, or TUI entrypoint: ${input.package}`": "`插件包没有 server、GUI 或 TUI 入口: ${input.package}`",
+  "`Warning: plugin \"${spec}\" exports a legacy CommonJS ./gui-experimental bundle that is no longer supported by OpenCode Desktop; export a Psychoscript plugin.toml manifest from ./gui-experimental instead.`": "`警告:插件 \"${spec}\" 导出了旧版 CommonJS ./gui-experimental 包,OpenCode Desktop 已不再支持;请改为从 ./gui-experimental 导出 Psychoscript plugin.toml 清单。`",
+  "`Plugin \"${input.package}\" installed and added to ${configPath}${EOL}`": "`插件 \"${input.package}\" 已安装并添加到 ${configPath}${EOL}`",
+  "`Plugin \"${input.package}\" is already configured in ${configPath}${EOL}`": "`插件 \"${input.package}\" 已在 ${configPath} 中配置${EOL}`",
+  "`TUI plugin \"${input.package}\" installed and added to ${config.path}${EOL}`": "`TUI 插件 \"${input.package}\" 已安装并添加到 ${config.path}${EOL}`",
+  "new Error(`Invalid global configuration: ${configPath}`)": "new Error(`无效的全局配置: ${configPath}`)",
+  "new Error(`Invalid plugins configuration: ${configPath}`)": "new Error(`无效的插件配置: ${configPath}`)"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "file": "packages/cli/src/commands/handlers/mcp/auth.ts",
+ "replacements": {
+  "requireInteractive(\"Pass an MCP server name when running without an interactive terminal\")": "requireInteractive(\"非交互终端中请传入 MCP 服务器名称\")",
+  "intro(\"Authenticate an MCP server\")": "intro(\"认证 MCP 服务器\")",
+  "log.warn(\"No OAuth-capable MCP servers configured\")": "log.warn(\"未配置支持 OAuth 的 MCP 服务器\")",
+  "`Remote MCP servers support OAuth by default. Add one with \\`opencode mcp add\\` or in opencode.json:\\n${exampleConfig}`": "`远程 MCP 服务器默认支持 OAuth。使用 \\`opencode mcp add\\` 或在 opencode.json 中添加一个:\\n${exampleConfig}`",
+  "outro(\"Done\")": "outro(\"完成\")",
+  "new Error(`MCP server not found: ${name}`)": "new Error(`未找到 MCP 服务器: ${name}`)",
+  "selectIntegration(choices, \"MCP server\")": "selectIntegration(choices, \"MCP 服务器\")",
+  "new Error(`MCP server \"${name}\" is not an OAuth-capable remote server`)": "new Error(`MCP 服务器 \"${name}\" 不是支持 OAuth 的远程服务器`)",
+  "log.warn(`${integration.name} has expired credentials. Re-authenticating...`)": "log.warn(`${integration.name} 的凭据已过期,正在重新认证...`)",
+  "message: `${integration.name} already has valid credentials. Re-authenticate?`": "message: `${integration.name} 已有有效凭据,是否重新认证?`",
+  "outro(\"Cancelled\")": "outro(\"已取消\")",
+  "if (status.status === \"needs_auth\") return \"needs authentication\"": "if (status.status === \"needs_auth\") return \"需要认证\""
+ }
+}

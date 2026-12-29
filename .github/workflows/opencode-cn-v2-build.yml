@@ -154,7 +154,7 @@ jobs:
           echo "上游: ${UPSTREAM_REPO}@${tag} = ${upstream_sha:0:12}；发布 tag: ${release}；需要构建: $should_build"
 
   build-web:
-    name: Build Rune Web bundle (dev only)
+    name: Build Rune Web bundle (resolved upstream)
     needs: resolve
     if: needs.resolve.outputs.should_build == 'true' && needs.resolve.outputs.web_required == 'true'
     runs-on: ubuntu-latest
@@ -166,6 +166,14 @@ jobs:
           ref: ${{ needs.resolve.outputs.upstream_sha }}
           path: build/upstream
           fetch-depth: 1
+      # 本仓 Web 简中补丁：只叠加 fill/zh.json 与 Web shell 静态文案，构建前应用。
+      - name: Checkout this repo (Web zh overlay)
+        uses: actions/checkout@v6
+        with:
+          path: build/cn
+          fetch-depth: 1
+      - name: Apply Web zh overlay
+        run: python3 build/cn/scripts/web_i18n_merge.py --source build/upstream --assets build/cn/web-i18n
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: build/upstream/package.json
@@ -568,10 +576,11 @@ jobs:
 
           - 上游基线：\`${UPSTREAM_REPO}\` ref \`${BUILD_REF}\`（commit \`${UPSTREAM_SHA}\`，版本 v${VERSION}）
           - 注入的汉化资产：commit \`${ASSETS_COMMIT:0:12}\`（\`cli-go/internal/core/assets/opencode-i18n-v2/\`，V2 专用资产，由 V1 词表重新锚定生成）
-          - 翻译门禁：\`apply --dry-run --strict --min-match-rate ${V2_MIN_MATCH_RATE}\` → ${gate}
-          - 门禁结论：${{ steps.gate.outcome == 'success' && '达标（100%）' || '**未达标，仅提示未阻断发布**（措辞失配的条目保持英文，见正文末尾）' }}
+          - 翻译门禁（仅 CLI/TUI 词表锚点）：\`apply --dry-run --strict --min-match-rate ${V2_MIN_MATCH_RATE}\` → ${gate}
+          - 门禁结论（仅 CLI/TUI 词表锚点）：${{ steps.gate.outcome == 'success' && '达标（CLI/TUI 锚点命中率 100%）' || '**未达标，仅提示未阻断发布**（措辞失配的条目保持英文，见正文末尾）' }}
           - 构建：linux-x64 + windows-x64 两平台（bun $(bun --version) + cli-go 工具链，注入/门禁只跑一遍、两平台共享）；linux \`--version\` = \`opencode v${VERSION}\`
-          - 界面资源：${{ needs.resolve.outputs.web_required == 'true' && 'Rune Web 已内嵌（由上游 dev 的 wasm 构建产物注入）' || '上游此版本无需 Rune Web' }}
+          - 界面资源：${{ needs.resolve.outputs.web_required == 'true' && 'Rune Web 已内嵌（由解析出的上游 commit 的 wasm 构建产物注入，不是固定 dev）' || '上游此版本无需 Rune Web' }}
+          - Web 简中补丁：本仓 \`web-i18n/zh.json\` + \`scripts/web_i18n_merge.py\` 在 build-web 检出上游后、构建前合并进 \`fill/zh.json\`（仅补缺失键），并把 official 层仍为英文的 \`Prompt\` 两键（仅当 source/zh 均为 Prompt 时）更正为“提示词”。Web shell：崩溃恢复界面与启动错误展示仅对 zh 本地化（其他语言保留原英文 fallback）；无 JS 提示为双语例外（英文原句 + 中文补充，因无 JS 无法探测语言）。不改语言选择或已有用户选择。
           - 构建流水线：${RUN_URL}
 
           ### 中文落地验证（CI 实测）
@@ -600,7 +609,7 @@ jobs:
 
           ### 已知边界（重要）
 
-          - 门禁 100% ≠ 界面全中文：资产含身份锚点（保持原文，如键位提示/枚举值/命令 id）；keybind/devtools 尾批与 commands.ts 的 --help flag/参数描述均已汉化（见 \`docs/opencode-v2-help-i18n.md\`），仅 GLOBAL FLAGS 描述与 DESCRIPTION/USAGE/ARGUMENTS/FLAGS/SUBCOMMANDS 分区标题来自 \`effect/unstable/cli\` 库（node_modules，构建时 bun install 重取），按设计保持英文。
+          - 门禁 100% 仅指 CLI/TUI 词表锚点命中率，不代表 Web 界面全中文：资产含身份锚点（保持原文，如键位提示/枚举值/命令 id）；CLI/TUI 帮助文本由资产与上游库共同决定（见 \`docs/opencode-v2-help-i18n.md\`），其中 \`effect/unstable/cli\` 库内建的分区标题等按设计保持英文。Web 界面来自上游 Rune wasm，本仓仅叠加 zh 词表补丁（补齐当前上游缺失键与 Web shell 静态文案）；官方保留的品牌名/工具名/格式串、动态错误信息，以及未纳入补丁的英文文案仍可能为英文。PWA 安装清单的快捷方式名称（New session/New）与 service worker 内部错误不在 locale 上下文内，保持英文。
           - 本 Release 仅属于 V2 线；V1 已退役，不再构建或发布。
           - 社区维护的非官方汉化构建，与 OpenCode 官方团队无隶属关系。
           EOF

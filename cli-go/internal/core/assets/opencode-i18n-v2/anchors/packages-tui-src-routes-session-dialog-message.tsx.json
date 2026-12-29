@@ -2,13 +2,17 @@
   "file": "packages/tui/src/routes/session/dialog-message.tsx",
   "replacements": {
     "create a new session": "创建新会话",
+    "description: \"view message in session\"": "description: \"在会话中查看消息\"",
+    "description: pendingFiles() ? \"file revert pending\" : \"undo messages only\"": "description: pendingFiles() ? \"文件还原待处理\" : \"仅撤销消息\"",
     "message text to clipboard": "复制消息文本到剪贴板",
+    "message: \"Replacing the pending revert would restore files. Send a message or run /redo first.\"": "message: \"替换待处理的还原操作将恢复文件。请先发送消息或运行 /redo。\"",
     "title: \"Copy\"": "title: \"复制\"",
     "title: \"Fork\"": "title: \"分支\"",
     "title: \"Jump to\"": "title: \"跳转到\"",
+    "title: \"Revert (keep files)\"": "title: \"还原 (保留文件)\"",
     "title: \"Revert\"": "title: \"撤销\"",
     "title=\"Message Actions\"": "title=\"消息操作\"",
-    "description: \"view message in session\"": "description: \"在会话中查看消息\"",
+    "titlePlaceholder=\"Search actions\"": "titlePlaceholder=\"搜索操作\"",
     "undo messages and file changes": "撤销消息和文件更改"
   }
 }

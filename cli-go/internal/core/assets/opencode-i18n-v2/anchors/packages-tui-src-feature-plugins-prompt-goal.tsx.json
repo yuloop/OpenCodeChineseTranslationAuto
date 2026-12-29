@@ -1,0 +1,25 @@
+{
+  "file": "packages/tui/src/feature-plugins/prompt/goal.tsx",
+  "replacements": {
+    "return \"goal paused\"": "return \"目标已暂停\"",
+    "return \"goal met\"": "return \"目标已达成\"",
+    "return \"goal\"": "return \"目标\"",
+    "message: \"No goal is set. Start one with /goal <objective>.\"": "message: \"尚未设置目标。使用 /goal <objective> 开始一个目标。\"",
+    "title: \"Failed to update the goal\"": "title: \"更新目标失败\"",
+    "{ title: \"pause\", key: \"p\", onTrigger: () => run(\"pause\") }": "{ title: \"暂停\", key: \"p\", onTrigger: () => run(\"pause\") }",
+    "{ title: \"resume\", key: \"r\", onTrigger: () => run(\"resume\") }": "{ title: \"恢复\", key: \"r\", onTrigger: () => run(\"resume\") }",
+    "{ title: \"clear\", key: \"x\", onTrigger: () => run(\"clear\") }": "{ title: \"清除\", key: \"x\", onTrigger: () => run(\"clear\") }",
+    "title: \"Pause goal\"": "title: \"暂停目标\"",
+    "title: \"Resume goal\"": "title: \"恢复目标\"",
+    "title: \"Clear goal\"": "title: \"清除目标\"",
+    "title: \"Scroll up\"": "title: \"向上滚动\"",
+    "title: \"Scroll down\"": "title: \"向下滚动\"",
+    "title: \"Previous page\"": "title: \"上一页\"",
+    "title: \"Next page\"": "title: \"下一页\"",
+    "title: \"Scroll to top\"": "title: \"滚动到顶部\"",
+    "title: \"Scroll to bottom\"": "title: \"滚动到底部\"",
+    "group: \"Dialog\"": "group: \"对话框\"",
+    "title=\"Goal\"": "title=\"目标\"",
+    "current().status === \"active\" ? \"Active\" : current().status === \"paused\" ? \"Paused\" : \"Met\"": "current().status === \"active\" ? \"进行中\" : current().status === \"paused\" ? \"已暂停\" : \"已达成\""
+  }
+}

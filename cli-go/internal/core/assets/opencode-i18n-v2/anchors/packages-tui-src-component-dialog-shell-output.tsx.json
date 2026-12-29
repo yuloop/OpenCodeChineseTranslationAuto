@@ -20,6 +20,11 @@
     "title: \"Scroll output down\"": "title: \"向下滚动输出\"",
     "title: \"Scroll output up\"": "title: \"向上滚动输出\"",
     "{ title: \"scroll\", key: \"↑/↓\" }": "{ title: \"滚动\", key: \"↑/↓\" }",
-    "              Shell output": "              Shell 输出"
+    "              Shell output": "              Shell 输出",
+    "{ title: \"follow\", key: \"end\", onTrigger: () => scroll?.scrollTo(Infinity) }": "{ title: \"跟随\", key: \"end\", onTrigger: () => scroll?.scrollTo(Infinity) }",
+    "{ title: \"✓ copied\", color: theme.text.feedback.success.base, onTrigger: () => copy(kind) }": "{ title: \"✓ 已复制\", color: theme.text.feedback.success.base, onTrigger: () => copy(kind) }",
+    "`copy ${kind}`, key": "`复制${kind === \"command\" ? \"命令\" : \"输出\"}`, key",
+    "title: \"Copy command\"": "title: \"复制命令\"",
+    "title: \"Copy output\"": "title: \"复制输出\""
   }
 }

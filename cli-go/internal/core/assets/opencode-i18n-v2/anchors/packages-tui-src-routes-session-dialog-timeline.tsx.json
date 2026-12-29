@@ -1,6 +1,10 @@
 {
   "file": "packages/tui/src/routes/session/dialog-timeline.tsx",
   "replacements": {
-    "title=\"Timeline\"": "title=\"时间线\""
+    "\"Loading session history…\"": "\"正在加载会话历史…\"",
+    "\"No matches yet…\"": "\"暂无匹配…\"",
+    ">Loading session history…</text>": ">正在加载会话历史…</text>",
+    "title=\"Timeline\"": "title=\"时间线\"",
+    "titlePlaceholder=\"Search timeline\"": "titlePlaceholder=\"搜索时间线\""
   }
 }
