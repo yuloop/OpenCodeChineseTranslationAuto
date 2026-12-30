@@ -933,12 +933,18 @@ function OAuthStarting(props: {
   let handedOff = false
 
   onMount(() => {
+    const answer =
+      props.integration.id === "opencode" &&
+      props.method.id === "device" &&
+      props.method.form?.some((field) => field.key === "client_id")
+        ? { ...props.answer, client_id: "opencode-tui" }
+        : props.answer
     void client.api.integration.oauth
       .connect({
         integrationID: props.integration.id,
         location: locationQuery(props.location),
         methodID: props.method.id,
-        ...(props.answer ? { answer: props.answer } : {}),
+        ...(answer ? { answer } : {}),
       })
       .then((result) => {
         if (closed) {
@@ -1688,11 +1694,11 @@ function syncCatalog(location: LocationRef, data: ReturnType<typeof useData>) {
   data.location.model.invalidate(location)
   data.location.provider.invalidate(location)
   data.location.usage.invalidate(location)
+  void data.location.usage.sync(location).catch(() => undefined)
   return Promise.all([
     data.location.integration.sync(location),
     data.location.model.sync(location),
     data.location.provider.sync(location),
-    data.location.usage.sync(location).catch(() => undefined),
   ])
 }
 

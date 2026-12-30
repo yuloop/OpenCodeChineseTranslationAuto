@@ -9532,8 +9532,6 @@ pub struct JobImage {
     pub progress: Option<JobProgress>,
     pub path: String,
     pub model: String,
-    #[serde(rename = "callID", default, skip_serializing_if = "Option::is_none")]
-    pub call_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -9549,8 +9547,6 @@ pub struct JobVideo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<JobProgress>,
     pub path: String,
-    #[serde(rename = "callID", default, skip_serializing_if = "Option::is_none")]
-    pub call_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -9715,15 +9711,6 @@ impl JobInfo {
         match self {
             Self::Image(value) => Some(value.path.as_str()),
             Self::Video(value) => Some(value.path.as_str()),
-            Self::Shell(_) | Self::Subagent(_) | Self::Codemode(_) | Self::Unknown(_) => None,
-        }
-    }
-
-    /// The `callID` field, of the members that have it.
-    pub fn call_id(&self) -> Option<&str> {
-        match self {
-            Self::Image(value) => value.call_id.as_deref(),
-            Self::Video(value) => value.call_id.as_deref(),
             Self::Shell(_) | Self::Subagent(_) | Self::Codemode(_) | Self::Unknown(_) => None,
         }
     }
@@ -12010,8 +11997,39 @@ pub struct ExperimentalBlobRemoveInput {
     pub blob_id: BlobID,
 }
 
-/// Output of `Client::experimental_browser_tunnel`.
-pub type ExperimentalBrowserTunnelOutput = bool;
+/// Input of `Client::experimental_browser_tunnel_token`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalBrowserTunnelTokenInput {
+    pub x_opencode_ticket: Option<String>,
+    pub connection_id: String,
+    pub protocol: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct BrowserTunnelToken {
+    pub ticket: String,
+    #[serde(rename = "expiresIn")]
+    pub expires_in: i64,
+    pub protocol: i64,
+    pub path: String,
+}
+
+/// Output of `Client::experimental_browser_tunnel_token`.
+pub type ExperimentalBrowserTunnelTokenOutput = BrowserTunnelToken;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct BrowserTunnelTarget {
+    pub host: String,
+    pub port: i64,
+}
+
+/// Input of `Client::experimental_browser_tunnel_grant`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalBrowserTunnelGrantInput {
+    pub connection_id: String,
+    pub target: BrowserTunnelTarget,
+    pub ports: Option<Vec<i64>>,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct AutomationTriggerAt {
@@ -14951,8 +14969,6 @@ pub struct ConfigEntryDocumentInfoExperimental {
     pub portkey: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bifrost: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub browser_stream_tunnel: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rich_media: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
