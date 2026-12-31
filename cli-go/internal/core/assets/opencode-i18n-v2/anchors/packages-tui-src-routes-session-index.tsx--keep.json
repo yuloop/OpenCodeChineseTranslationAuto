@@ -9,7 +9,6 @@
     "execute": "execute",
     "exploration": "exploration",
     "glob": "glob",
-    "grep": "grep",
     "grid": "grid",
     "hide": "hide",
     "left": "left",
@@ -29,8 +28,6 @@
     "tool-call": "tool-call",
     "top": "top",
     "turn-usage": "turn-usage",
-    "webfetch": "webfetch",
-    "websearch": "websearch",
     "word": "word"
   }
 }
