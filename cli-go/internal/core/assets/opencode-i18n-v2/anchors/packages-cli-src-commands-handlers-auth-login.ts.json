@@ -29,7 +29,7 @@
   "new Error(\"Authentication expired\")": "new Error(\"认证已过期\")",
   "message: \"If the browser can't reach this machine, paste the URL it was redirected to\"": "message: \"如果浏览器无法访问此机器,请粘贴它重定向到的 URL\"",
   "!value ? \"Required\" : undefined": "!value ? \"必填\" : undefined",
-  "? \"Popular\"": "? \"热门\"",
-  ": \"Services\",": ": \"服务\","
+  "[\"Popular\", 0],": "[\"热门\", 0],",
+  "[\"Services\", 2],": "[\"服务\", 2],"
  }
 }

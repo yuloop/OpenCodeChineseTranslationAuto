@@ -1,7 +1,7 @@
 {
  "file": "packages/cli/src/commands/handlers/auth/list.ts",
  "replacements": {
-  "process.stdout.write(\"No authenticated integrations\" + EOL)": "process.stdout.write(\"没有已认证的集成\" + EOL)",
+  "return \"No authenticated integrations\"": "return \"没有已认证的集成\"",
   "connection.type === \"credential\" ? \"stored\" : \"environment\"": "connection.type === \"credential\" ? \"已存储\" : \"环境变量\""
  }
 }
