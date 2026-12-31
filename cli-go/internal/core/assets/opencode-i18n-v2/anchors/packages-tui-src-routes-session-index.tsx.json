@@ -52,7 +52,7 @@
     "Search queued prompts": "搜索排队的提示",
     "Skill \"{name()}\"": "技能 \"{name()}\"",
     "Skill {props.message.name}": "技能 {props.message.name}",
-    "Upgrade to OpenCode Go → ": "升级到 OpenCode Go → ",
+    "Upgrade to OpenCode Go →": "升级到 OpenCode Go →",
     "View media": "查看媒体",
     "Web Search via{\" \"}": "网页搜索，来自{\" \"}",
     "WebFetch {stringValue(props.input.url)}": "网页获取 {stringValue(props.input.url)}",

@@ -5,7 +5,7 @@
   "requireInteractive(\"Pass a credential ID or label when running without an interactive terminal\")": "requireInteractive(\"非交互终端中请传入凭据 ID 或标签\")",
   "intro(\"Switch account\")": "intro(\"切换账号\")",
   "progress.start(\"Switching account...\")": "progress.start(\"正在切换账号...\")",
-  "`Switched account for ${integration.name}`": "`已切换 ${integration.name} 的账号`",
+  "`Switched ${integration.name} to ${label}`": "`已切换 ${integration.name} 到 ${label}`",
   "progress.stop(\"Failed to switch account\", 1)": "progress.stop(\"切换账号失败\", 1)",
   "outro(\"Done\")": "outro(\"完成\")"
  }
