@@ -55,8 +55,6 @@
     "\"usage limit reached\"": "\"已达用量限额\"",
     "title: `${limits.info()?.workspace.name ?? \"Your workspace\"": "title: `${limits.info()?.workspace.name ?? \"你的工作区\"} 额度已用尽\"",
     "s limits read where they are short on space: nothing while there": "在空间有限的地方，限制条件为：存在时为零。",
-    "Or turn on Extra Usage on your Go page to keep going now:": "或者，在“Go”页面上开启“额外用量”，即可立即继续使用：",
-    "Paid models are paused until an admin adds credits in OpenCode Console.": "付费模型已暂停，直至管理员在 OpenCode 控制台中添加积分。",
     "s own gets Go": "自己人得到 Go"
   }
 }
