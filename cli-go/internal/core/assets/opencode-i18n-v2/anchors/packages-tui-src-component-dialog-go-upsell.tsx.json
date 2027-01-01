@@ -20,10 +20,8 @@
     "\n              You've used today's free messages.\n            ": "\n              今天的免费消息已用完。\n            ",
     "\n              OpenCode Go gives you reliable access to the best open-source models for $10/month.\n            ": "\n              OpenCode Go 每月 $10，可靠地使用最好的开源模型。\n            ",
     ">\n        {action}\n      </text>": ">\n        {action === \"don't show again\" ? \"不再显示\" : action === \"dismiss\" ? \"关闭\" : \"订阅\"}\n      </text>",
-    "\"return\" : \"o\", title: \"Open authorization URL\", group: \"Dialog\", run: open },": "\"return\" : \"o\"打开授权网址\"Open authorization URL\", group: \"Dialog\", run: open },",
-    "\"copy code\" : \"copy link\",": "\"复制代码\" : \"复制链接\" : \"copy link\",",
-    "<text fg={theme.text.muted}>{attempt() ? \"Waiting for authorization…\"": "<text fg={theme.text.muted}>{attempt() ? \"等待授权\"",
     "don't show again": "不再显示",
-    "Could not open the browser. Copy the URL and continue manually.": "无法打开浏览器。请复制网址并手动继续。"
+    "\"Authorization expired. Retry to get a new code.\"": "\"授权已过期，请重试以获取新代码。\"",
+    "<text fg={theme.text.muted}>Waiting for authorization…</text>": "<text fg={theme.text.muted}>等待授权…</text>"
   }
 }

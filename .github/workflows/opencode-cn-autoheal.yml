@@ -119,21 +119,22 @@ jobs:
         run: go build -trimpath -o ../dist/opencode-cli .
 
       # ---------------- V2 线 ----------------
-      - name: Resolve V2 upstream tag
+      - name: Resolve V2 upstream ref
         id: v2tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name')"
-          [[ "$tag" =~ ^v2\.[0-9]+\.[0-9]+$ ]] || { echo "上游最新正式版不是 V2 tag: $tag" >&2; exit 1; }
-          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+          # V2 词表随 dev 日更校验（nightly 同源）；按稳定版校验会把 dev 专用锚点误判为失配并回退/改坏
+          ref="$(gh api "repos/${UPSTREAM_REPO}/branches/dev" --jq '.name')"
+          [[ -n "$ref" ]] || { echo "上游 dev 分支不存在" >&2; exit 1; }
+          echo "tag=dev" >>"$GITHUB_OUTPUT"
 
       - name: Checkout V2 upstream source
         uses: actions/checkout@v6
         with:
           repository: ${{ env.UPSTREAM_REPO }}
-          ref: ${{ steps.v2tag.outputs.tag }}
+          ref: dev
           path: build/upstream-v2
           fetch-depth: 1
 
