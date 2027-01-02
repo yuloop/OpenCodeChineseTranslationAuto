@@ -147,25 +147,33 @@ fn valid_code(code: &str) -> bool {
     !code.is_empty() && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-/// `pairingLink`: `opencode pair`'s `<server>/auth/connect/<code>` link, or its QR code's
-/// `{"code","urls"}` JSON.
+pub use opencode_kit::pairing::{is_pair_token, parse_pair_token};
+
+/// `pairingLink`: `opencode pair`'s `<server>/auth/connect/<code>` link, its QR code's
+/// `{"code","urls"}` JSON, `opencode://link#<token>`, `https://opencode.ai/link#<token>`,
+/// or a bare 22-character canonical base64url pairing token.
 pub fn pairing_link(value: &str) -> Option<Link> {
     let trimmed = value.trim();
     if trimmed.starts_with('{') {
         let v: Value = serde_json::from_str(trimmed).ok()?;
         let code = v["code"].as_str()?;
-        let list = v["urls"].as_array()?;
-        if !valid_code(code) || list.iter().any(|u| !u.is_string()) {
-            return None;
-        }
-        let mut seen: Vec<&str> = Vec::new();
-        for u in list.iter().filter_map(Value::as_str) {
-            if !seen.contains(&u) {
-                seen.push(u);
+        let urls = match v.get("urls") {
+            None => Vec::new(),
+            Some(raw) => {
+                let list = raw.as_array()?;
+                if list.iter().any(|u| !u.is_string()) {
+                    return None;
+                }
+                let mut seen: Vec<&str> = Vec::new();
+                for u in list.iter().filter_map(Value::as_str) {
+                    if !seen.contains(&u) {
+                        seen.push(u);
+                    }
+                }
+                seen.iter().map(|u| server_address(u)).collect::<Option<Vec<_>>>()?
             }
-        }
-        let urls: Vec<String> = seen.iter().map(|u| server_address(u)).collect::<Option<_>>()?;
-        if urls.is_empty() {
+        };
+        if !valid_code(code) || (urls.is_empty() && parse_pair_token(code).is_none()) {
             return None;
         }
         let name = match v.get("name") {
@@ -173,6 +181,9 @@ pub fn pairing_link(value: &str) -> Option<Link> {
             Some(name) => Some(name.as_str()?.to_owned()),
         };
         return Some(Link { urls, code: code.to_owned(), name });
+    }
+    if let Some(code) = parse_pair_token(trimmed) {
+        return Some(Link { urls: Vec::new(), code, name: None });
     }
     let without_fragment = trimmed.split_once('#').map_or(trimmed, |(base, _)| base);
     let url = parse(without_fragment)?;

@@ -36,9 +36,8 @@ impl StreamFailure {
             ),
             Self::ConnClosed { reason, .. } => {
                 let kind = match reason {
-                    CloseReason::Revoked
-                    | CloseReason::PolicyDenied
-                    | CloseReason::IdentityMismatch => ErrorKind::PermissionDenied,
+                    CloseReason::Revoked | CloseReason::PolicyDenied => ErrorKind::PermissionDenied,
+                    CloseReason::IdentityMismatch => ErrorKind::InvalidData,
                     _ => ErrorKind::ConnectionReset,
                 };
                 io::Error::new(kind, format!("p2p connection closed ({reason})"))
@@ -180,19 +179,33 @@ impl StreamShared {
     }
 
     /// Removes the front outbound frame after `bp_conn_send` returns `BP_OK` and returns whether
-    /// a deferred FIN (`bp_conn_close_stream`) should now be sent.
+    /// a deferred FIN (`bp_conn_close_stream`) should now be sent. Fires the readiness waker when
+    /// outbound queue space reopens below `MAX_TX_QUEUE_BYTES` so non-blocking writers recover
+    /// immediately from `WouldBlock`.
     pub(crate) fn pop_tx_front(&self) -> bool {
-        let mut st = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(frame) = st.tx_queue.pop_front() {
-            st.tx_queued_bytes = st.tx_queued_bytes.saturating_sub(frame.len());
-            self.condvar.notify_all();
+        let (send_fin, waker) = {
+            let mut st = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut wake = None;
+            if let Some(frame) = st.tx_queue.pop_front() {
+                let was_full = st.tx_queued_bytes >= MAX_TX_QUEUE_BYTES;
+                st.tx_queued_bytes = st.tx_queued_bytes.saturating_sub(frame.len());
+                self.condvar.notify_all();
+                if was_full && (st.tx_queued_bytes < MAX_TX_QUEUE_BYTES || st.tx_queue.is_empty()) {
+                    wake = st.waker.clone();
+                }
+            }
+            let send_fin = if st.tx_queue.is_empty() && st.fin_pending {
+                st.fin_pending = false;
+                true
+            } else {
+                false
+            };
+            (send_fin, wake)
+        };
+        if let Some(w) = waker {
+            w();
         }
-        if st.tx_queue.is_empty() && st.fin_pending {
-            st.fin_pending = false;
-            true
-        } else {
-            false
-        }
+        send_fin
     }
 
     pub(crate) fn has_tx_work(&self) -> bool {
@@ -343,19 +356,24 @@ impl P2pStream {
 
     /// Abruptly resets the stream in both directions with `code`.
     pub fn reset(&self, code: u16) {
-        {
+        let waker = {
             let mut st = self.shared.inner.lock().unwrap_or_else(PoisonError::into_inner);
             if st.local_reset {
                 return;
             }
             st.local_reset = true;
             st.local_half_closed = true;
+            st.rx_error.get_or_insert(StreamFailure::Reset { stream_id: self.stream_id, code });
             st.rx_queue.clear();
             st.rx_offset = 0;
             st.tx_queue.clear();
             st.tx_queued_bytes = 0;
             st.fin_pending = false;
             self.shared.condvar.notify_all();
+            st.waker.clone()
+        };
+        if let Some(w) = waker {
+            w();
         }
         self.cmd_tx
             .send(DriverCmd::ResetStream {
@@ -368,7 +386,7 @@ impl P2pStream {
         self.poller.notify().ok();
     }
 
-    /// Reads one discrete carrier frame (preserving frame boundaries for `opencode-pair/1`).
+    /// Reads one discrete carrier frame (preserving frame boundaries for `opencode-pair-token/1`).
     /// Returns `Ok(None)` on clean remote EOF.
     pub fn read_frame(&self, timeout: Option<Duration>) -> Result<Option<Vec<u8>>, P2pError> {
         let deadline = timeout.map(|d| Instant::now() + d);
@@ -384,11 +402,11 @@ impl P2pStream {
                 self.notify_rx_consumed(credit);
                 return Ok(Some(frame));
             }
-            if let Some(err) = &st.rx_error {
-                return Err(err.to_p2p_error());
-            }
             if st.remote_eof {
                 return Ok(None);
+            }
+            if let Some(err) = &st.rx_error {
+                return Err(err.to_p2p_error());
             }
             if st.cancelled {
                 return Err(P2pError::Io(io::Error::new(
@@ -558,11 +576,11 @@ impl Read for P2pStream {
                 }
                 return Ok(take);
             }
-            if let Some(err) = &st.rx_error {
-                return Err(err.to_io_error());
-            }
             if st.remote_eof {
                 return Ok(0);
+            }
+            if let Some(err) = &st.rx_error {
+                return Err(err.to_io_error());
             }
             if st.cancelled {
                 return Err(io::Error::new(ErrorKind::Interrupted, "p2p stream cancelled"));

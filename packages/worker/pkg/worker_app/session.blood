@@ -79,12 +79,11 @@ pub fn proposed_device_name(override_name: Option<str>) -> str needs { std.sys.F
     system_hostname()
 }
 
-/// Formats the public-only JSON payload for `opencode-worker pubkey --json`.
+/// Formats the public-only JSON payload for `opencode-link pubkey --json`.
 /// Takes ONLY the 32-byte public key — never accepts or exposes secret seed bytes.
 pub fn format_pubkey_json(pub_key: [u8; 32], hostname: str, platform: str, version: str) -> str {
     let hex = std.enc.hex_32(pub_key)
-    let b64 = std.enc.base64_str(pub_key, std.enc.Base64.UrlNoPad)
-    "{\"pubkey\":${json_quote(hex)},\"pubkey_b64url\":${json_quote(b64)},\"hostname\":${json_quote(hostname)},\"platform\":${json_quote(platform)},\"version\":${json_quote(version)}}\n"
+    "{\"pubkey\":${json_quote(hex)},\"hostname\":${json_quote(hostname)},\"platform\":${json_quote(platform)},\"version\":${json_quote(version)}}\n"
 }
 
 pub fn build_hello(
@@ -104,7 +103,6 @@ pub fn build_hello(
             shell: .None,
             instance: instance.clone(),
             processes: pm.snapshot(),
-            links: [],
             version: .Some(worker_proto.WORKER_VERSION),
             capabilities: caps,
         }
@@ -137,17 +135,7 @@ pub fn dispatch_to_worker(
         .Fs { req, call } => {
             out.push(worker_engine.execute_fs_reply(req, call, max_message))
         }
-        .PeerAccept { req, .. }
-        | .PeerConnect { req, .. }
-        | .PeerClose { req, .. }
-        | .PeerReceive { req, .. }
-        | .PeerSend { req, .. }
-        | .PeerAllow { req, .. }
-        | .PeerForward { req, .. }
-        | .PeerRevoke { req, .. } => {
-            out.push(worker_proto.FromWorker.Peer { req, ok: false, message: .Some("peer channels not yet enabled") })
-        }
-        .Update { .. } | .HelloRefused { .. } => (),
+        .HelloRefused { .. } => (),
     }
     out
 }

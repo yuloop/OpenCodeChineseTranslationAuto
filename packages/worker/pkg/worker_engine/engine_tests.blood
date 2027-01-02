@@ -16,8 +16,10 @@ test "state identity and home persistence" {
                 machine: "gpu",
                 device_id: .Some("dev_123"),
             }
-            save_home(dir, saved)?
-            let .Some(loaded) = load_home(dir)? else { assert false; return () }
+            let _ = upsert_server(dir, saved)?
+            let servers = load_servers(dir)?
+            assert servers.len() == 1u64
+            let loaded = servers[0]
             assert loaded.home_pub == home_pub
             assert loaded.machine == "gpu"
             assert loaded.relays.len() == 1u64
@@ -649,6 +651,10 @@ test "process manager SIGTERM graceful exit and SIGKILL immediate abort" {
 priv fn run_output_file_and_disk_pm_case(dir: str) needs { std.sys.Process, std.sys.Fs, std.sys.Env } fails { std.sys.IoError, std.Malformed } {
     let out_file = std.path.join(std.path.join(dir, "logs"), "cmd.out")
     let ring_dir = DiskOutput.prepare_output_dir(dir)?
+    let sentinel = std.path.join(dir, "sentinel")
+    std.sys.Fs.make_dir_all(sentinel)?
+    let sentinel_file = std.path.join(sentinel, "keep.txt")
+    std.sys.Fs.write(sentinel_file, std.bytes.of_str("keep"))?
 
     let pm = ProcessManager.with_output_dir_limit(ring_dir, 4096u64)
 
@@ -695,12 +701,40 @@ priv fn run_output_file_and_disk_pm_case(dir: str) needs { std.sys.Process, std.
         }
         if exited2 { break }
     }
-    let disk_dir_before = try { std.sys.Fs.exists(std.path.join(ring_dir, "p-disk"))? } catch { std.sys.IoError { .. } => false }
+    let disk_dir_before = try {
+        let entries = std.sys.Fs.list(ring_dir)?
+        entries.len() == 1u64 && entries[0].name != "p-disk"
+    } catch {
+        std.sys.IoError { .. } => false
+    }
     let disk_attach = pm.attach("p-disk", 6u64)
     pm.release("p-disk")
-    let disk_dir_after = try { std.sys.Fs.exists(std.path.join(ring_dir, "p-disk"))? } catch { std.sys.IoError { .. } => true }
+    let disk_dir_after = try {
+        std.sys.Fs.list(ring_dir)?.len() > 0u64
+    } catch {
+        std.sys.IoError { .. } => true
+    }
+
+    // 3. Traversal and absolute RPC process IDs must stay inside ring_dir and never delete external dirs.
+    let st_abs = pm.start(sentinel, ["/bin/sh", "-c", "printf 'abs'"], "/", [], false, .None)
+    let st_rel = pm.start("../sentinel", ["/bin/sh", "-c", "printf 'rel'"], "/", [], false, .None)
+    let exited_abs = false
+    let exited_rel = false
+    for _step: u64 in 0u64..150u64 {
+        let evs = pm.poll(10000000u64)
+        for i: u64 in 0u64..evs.len() {
+            if evs[i] is .Exit { id, .. } {
+                if id == sentinel { exited_abs = true }
+                if id == "../sentinel" { exited_rel = true }
+            }
+        }
+        if exited_abs && exited_rel { break }
+    }
+    pm.release(sentinel)
+    pm.release("../sentinel")
 
     ProcessManager.shutdown_all(move pm)
+    let entries_final = std.sys.Fs.list(ring_dir)?
 
     assert exited1
     assert exit_bytes == 18u64
@@ -715,6 +749,12 @@ priv fn run_output_file_and_disk_pm_case(dir: str) needs { std.sys.Process, std.
     assert exited2
     assert disk_dir_before
     assert !disk_dir_after
+    assert st_abs is .Started { .. }
+    assert st_rel is .Started { .. }
+    assert exited_abs
+    assert exited_rel
+    assert entries_final.len() == 0u64
+    assert std.sys.Fs.read_text(sentinel_file)? == "keep"
 
     let replayed = Vec.new<u8>()
     let saw_exit2 = false
@@ -747,7 +787,7 @@ test "process manager outputFile creation, line counting, attach, and disk-backe
         assert ok
     }
 }
-test "servers.json multi-server upsert, dedup, remove, legacy home.json fallback, and stamp" {
+test "servers.json multi-server upsert, dedup, remove, pub-only format, and stamp" {
     provide { std.sys.Host } {
         let td = std.r#test.TempDir.with_prefix("ocw-servers-")?
         let dir = td.path().clone()
@@ -755,21 +795,26 @@ test "servers.json multi-server upsert, dedup, remove, legacy home.json fallback
             let pub_a: [u8; 32] = [0x11u8; 32]
             let pub_b: [u8; 32] = [0x22u8; 32]
             assert parse_hex_32(std.enc.hex_32(pub_a))? == pub_a
+            assert load_servers(dir)?.is_empty()
+            let (st0, _, _) = servers_file_stamp(dir)
+            assert !st0
 
-            // Legacy home.json fallback when servers.json does not yet exist
-            let legacy = SavedHome {
+            let srv_a = SavedHome {
                 home_pub: pub_a,
                 relays: ["wss://relay-a.example/ws"],
                 machine: "alpha",
                 device_id: .Some("dev_a"),
             }
-            save_home(dir, legacy)?
+            let _ = upsert_server(dir, srv_a)?
             let loaded0 = load_servers(dir)?
             assert loaded0.len() == 1u64
             assert loaded0[0].home_pub == pub_a
             assert loaded0[0].machine == "alpha"
+            let raw_json = std.sys.Fs.read_text(std.path.join(dir, SERVERS_FILE))?
+            assert raw_json.contains("\"pub\":\"${std.enc.hex_32(pub_a)}\"")
+            assert !raw_json.contains("\"home\":")
 
-            // Upserting server B migrates legacy A into servers.json and adds B
+            // Upserting server B appends B
             let srv_b = SavedHome {
                 home_pub: pub_b,
                 relays: ["wss://relay-b.example/ws"],
@@ -798,13 +843,29 @@ test "servers.json multi-server upsert, dedup, remove, legacy home.json fallback
             assert st_exists
             assert st_len > 0u64
 
-            // Remove by pubkey removes only A (and cleans stale home.json)
+            // Direct server persists url with empty relays and can be removed by url
+            let pub_c: [u8; 32] = [0x33u8; 32]
+            let srv_c = SavedHome {
+                home_pub: pub_c,
+                relays: Vec.new<str>(),
+                machine: "gamma",
+                device_id: .Some("dev_c"),
+                url: .Some("http://127.0.0.1:4096"),
+            }
+            let _ = upsert_server(dir, srv_c)?
+            let loaded_c = load_servers(dir)?
+            assert loaded_c.len() == 3u64
+            assert loaded_c[2].url == .Some("http://127.0.0.1:4096")
+            assert loaded_c[2].relays.is_empty()
+            assert remove_server_by_url(dir, "http://127.0.0.1:4096")? == 1u64
+            assert load_servers(dir)?.len() == 2u64
+
+            // Remove by pubkey removes only A
             assert remove_server_by_pub(dir, pub_a)?
             assert !remove_server_by_pub(dir, pub_a)?
             let after_rm_a = load_servers(dir)?
             assert after_rm_a.len() == 1u64
             assert after_rm_a[0].home_pub == pub_b
-            assert load_home(dir)? is .None
 
             // Remove by name removes B
             assert remove_server_by_name(dir, "beta")? == 1u64
@@ -817,6 +878,8 @@ test "servers.json multi-server upsert, dedup, remove, legacy home.json fallback
             StateError.InvalidIdentity => false,
             StateError.InvalidHome { .. } => false,
             StateError.Locked => false,
+            std.sys.IoError { .. } => false,
+            std.Malformed { .. } => false,
         }
         td.close()?
         assert ok

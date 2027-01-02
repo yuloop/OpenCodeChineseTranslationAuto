@@ -55,7 +55,6 @@ fn ws_tls_wants_write(ws: &WsConn) -> bool {
 /// Verified `pair_found` rendezvous record from the signaling relay.
 #[derive(Clone, Debug)]
 pub(crate) struct PairFound {
-    pub lookup_pub: [u8; 32],
     pub host_pub: [u8; 32],
     pub status: PairStatus,
 }
@@ -142,6 +141,27 @@ impl SignalClient {
 
     pub(crate) fn has_urls(&self) -> bool {
         !self.urls.is_empty()
+    }
+
+    pub(crate) fn is_fatal(&self) -> bool {
+        matches!(self.state, SignalState::Fatal(_) | SignalState::Closed)
+    }
+
+    /// Merges newly requested relay URLs without duplicating entries; resets retry backoff when
+    /// disconnected so newly added failover relays are tried promptly.
+    pub(crate) fn add_relays(&mut self, relays: &[String]) {
+        let mut added = false;
+        for url in relays {
+            let trimmed = url.trim();
+            if !trimmed.is_empty() && !self.urls.iter().any(|u| u == trimmed) {
+                self.urls.push(trimmed.to_owned());
+                added = true;
+            }
+        }
+        if added && let SignalState::Disconnected { retry_at, attempt } = &mut self.state {
+            *retry_at = Instant::now();
+            *attempt = 0;
+        }
     }
 
     /// Marks the oneshot poller interest disarmed after `poller.wait` delivered `poll_key`.
@@ -699,7 +719,7 @@ impl SignalClient {
         }
         pending
             .reply
-            .send(Ok(Some(PairFound { lookup_pub: pending.lookup_pub, host_pub, status })))
+            .send(Ok(Some(PairFound { host_pub, status })))
             .ok();
     }
 }
@@ -717,7 +737,11 @@ fn connect_ws(url: &str, timeout: Duration) -> Result<WsConn, P2pError> {
         .into_client_request()
         .map_err(|e| P2pError::ConnectFailed(format!("invalid relay URL {url}: {e}")))?;
     let uri = req.uri();
-    let tls = uri.scheme_str().is_some_and(|s| s.eq_ignore_ascii_case("wss"));
+    let tls = match uri.scheme_str() {
+        Some(s) if s.eq_ignore_ascii_case("wss") => true,
+        Some(s) if s.eq_ignore_ascii_case("ws") => false,
+        _ => return Err(P2pError::ConnectFailed(format!("unsupported relay URL scheme in {url}"))),
+    };
     let host = uri
         .host()
         .ok_or_else(|| P2pError::ConnectFailed(format!("missing host in relay URL {url}")))?;

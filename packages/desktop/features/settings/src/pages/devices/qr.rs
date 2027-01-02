@@ -23,7 +23,7 @@ pub fn build_qr_icon(payload: &str) -> Option<OwnedIcon> {
             let x = i % width + BORDER;
             let y = i / width + BORDER;
             use std::fmt::Write as _;
-            let _ = write!(body, "M{x} {y}h1v1h-1z");
+            let _ = write!(body, "M{x} {y}h1v1h-1z").is_ok();
         }
     }
     body.push_str(r#"" fill="currentColor" shape-rendering="crispEdges"/>"#);
@@ -46,10 +46,12 @@ pub fn qr_payload(code: &str, urls: &[String], hostname: Option<&str>) -> String
     };
     let mut map = serde_json::Map::new();
     map.insert("code".into(), serde_json::Value::String(code.to_owned()));
-    map.insert(
-        "urls".into(),
-        serde_json::Value::Array(chosen.into_iter().map(|s| serde_json::Value::String(s.to_owned())).collect()),
-    );
+    if !chosen.is_empty() {
+        map.insert(
+            "urls".into(),
+            serde_json::Value::Array(chosen.into_iter().map(|s| serde_json::Value::String(s.to_owned())).collect()),
+        );
+    }
     if let Some(name) = hostname.filter(|s| !s.is_empty()) {
         map.insert("name".into(), serde_json::Value::String(name.to_owned()));
     }

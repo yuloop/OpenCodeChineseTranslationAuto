@@ -13,9 +13,11 @@ import { Socket } from "effect/socket"
 import { Api } from "../api"
 import { ServerAuth } from "../auth"
 import { CorsConfig, isAllowedRequestOrigin } from "../cors"
-import { isPrincipalRevoked, principalKey, resolvePrincipal } from "../middleware/authorization"
+import { resolvePrincipal, validateTicketPrincipal } from "../middleware/authorization"
+import { RemoteAccess } from "../remote-access"
 import { DeviceStreamTracker } from "../stream-tracker"
 import { locationErrors, requestRef, response } from "../location"
+import { devicesEnabled } from "./device"
 import { holdLocation, type Outbound, runPtySocket } from "./pty-socket"
 import { missingSession } from "./session-error"
 
@@ -32,6 +34,8 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
     const auth = yield* ServerAuth.Config
     const devices = Option.getOrUndefined(yield* Effect.serviceOption(Devices.Service))
     const streamTracker = Option.getOrUndefined(yield* Effect.serviceOption(DeviceStreamTracker.Service))
+    const enabled = yield* devicesEnabled
+    const policyDenied = yield* RemoteAccess.make
 
     return handlers
       .handle(
@@ -135,7 +139,7 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
               mcpClient: ctx.query.name,
               directory: location.directory,
               workspaceID: location.workspaceID,
-              ...(principal ? { principalId: principalKey(principal) } : {}),
+              ...(principal ? { principalId: ServerAuth.principalId(principal) } : {}),
             }),
           )
         }),
@@ -157,13 +161,18 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
               workspaceID: ref.workspaceID,
             })
             if (!consumed.ok) return HttpServerResponse.empty({ status: 403 })
-            if (consumed.principalId !== undefined && isPrincipalRevoked(consumed.principalId, devices))
-              return HttpServerResponse.empty({ status: 401 })
+            const rejected = yield* validateTicketPrincipal(consumed.principalId, {
+              auth,
+              devices,
+              policyDenied,
+              devicesEnabled: enabled,
+            })
+            if (rejected !== undefined) return HttpServerResponse.empty({ status: rejected })
             trackedPrincipal = consumed.principalId
           } else if (ServerAuth.required(auth)) {
-            const principal = yield* resolvePrincipal(ctx.request, auth, devices)
+            const principal = yield* resolvePrincipal(ctx.request, auth, devices, enabled)
             if (!principal) return HttpServerResponse.empty({ status: 401 })
-            trackedPrincipal = principalKey(principal)
+            trackedPrincipal = ServerAuth.principalId(principal)
           }
 
           return yield* Effect.gen(function* () {

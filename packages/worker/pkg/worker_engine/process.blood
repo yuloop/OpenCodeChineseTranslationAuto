@@ -64,6 +64,7 @@ pub struct ProcessManager {
     pub procs: Vec<ManagedProcess>,
     pub output_dir: Option<str>,
     pub disk_output_limit: u64,
+    priv next_output_seq: u64,
 }
 
 /// Creates a process manager using in-memory output ring buffers (ephemeral / test mode).
@@ -72,6 +73,7 @@ pub fn ProcessManager.new() -> ProcessManager {
         procs: Vec.new<ManagedProcess>(),
         output_dir: .None,
         disk_output_limit: DISK_OUTPUT_MAX_BYTES,
+        next_output_seq: 0u64,
     }
 }
 
@@ -81,6 +83,7 @@ pub fn ProcessManager.with_output_dir(output_dir: str) -> ProcessManager {
         procs: Vec.new<ManagedProcess>(),
         output_dir: .Some(output_dir.clone()),
         disk_output_limit: DISK_OUTPUT_MAX_BYTES,
+        next_output_seq: 0u64,
     }
 }
 
@@ -90,6 +93,7 @@ pub fn ProcessManager.with_output_dir_limit(output_dir: str, limit: u64) -> Proc
         procs: Vec.new<ManagedProcess>(),
         output_dir: .Some(output_dir.clone()),
         disk_output_limit: limit,
+        next_output_seq: 0u64,
     }
 }
 
@@ -130,8 +134,11 @@ priv enum SignalDelivery {
     Failed,
 }
 
+/// Signals the child leader PID directly. Blood's `std.sys.Process.kill` only accepts positive
+/// PIDs (`1..=PID_MAX`), so non-destructive signals cannot target `-pgid` here; full process-group
+/// termination happens in `IoChild.abort()` (used for `SIGKILL` and delivery-failure fallback).
 priv fn deliver_signal(pid: u32, sig: i32) -> SignalDelivery needs { std.sys.Process } {
-    if pid == 0u32 { return SignalDelivery.Failed }
+    if pid == 0u32 || pid > 2147483647u32 { return SignalDelivery.Failed }
     try {
         std.sys.Process.kill(pid.to_u64(), sig)?
         SignalDelivery.Delivered
@@ -284,12 +291,17 @@ pub fn ProcessManager.start(
             }
             let disk_output: Option<DiskOutput> = if output_file is .None {
                 if pm.output_dir is .Some(base_dir) {
-                    Option.Some(DiskOutput.new(std.path.join(base_dir, id), pm.disk_output_limit))
+                    // Never join the untrusted RPC process ID onto a filesystem path.
+                    let proc_dir = std.path.join(base_dir, "proc-${pm.next_output_seq}")
+                    Option.Some(DiskOutput.new(proc_dir, pm.disk_output_limit))
                 } else {
                     Option.None
                 }
             } else {
                 Option.None
+            }
+            if disk_output is .Some(_) {
+                pm.next_output_seq += 1u64
             }
             let entry = ManagedProcess {
                 id: id.clone(),
@@ -361,11 +373,13 @@ pub fn ProcessManager.write_stdin(
     }
 }
 
-/// Sends `signal` (`SIGTERM`, `SIGINT`, `SIGKILL`) to the child's process group (`-pid`).
+/// Sends `signal` (`SIGTERM`, `SIGINT`, `SIGKILL`) to a managed child process.
 ///
-/// For `SIGTERM` and `SIGINT`, delivery is non-destructive so the child can handle graceful
-/// shutdown and exit naturally via `poll()` (returning `.None`). Only `SIGKILL` (or a signal
-/// delivery failure fallback) immediately aborts the child and returns `.Some(FromWorker.Exit)`.
+/// For `SIGTERM` and `SIGINT`, signals the child leader PID (`proc.pid`) non-destructively so it
+/// can shut down gracefully and exit naturally via `poll()` (returning `.None`); `std.sys.Process.kill`
+/// accepts only positive PIDs, not `-pgid`. For `SIGKILL` (or a signal delivery failure fallback),
+/// calls `IoChild.abort()`, which kills the child's entire process group (`own_group = true` from
+/// `SpawnOptions.piped()`), reaps it, and returns `.Some(FromWorker.Exit)`.
 pub fn ProcessManager.kill(
     mut pm: ProcessManager,
     id: str,
@@ -386,13 +400,14 @@ pub fn ProcessManager.kill(
                 pm.procs.push(move proc)
                 return .None
             }
-            let sig_num = signal_number(signal)
-            let delivery = deliver_signal(proc.pid, sig_num)
-            if !(signal is .Kill) && !(delivery is .Failed) {
-                // Non-destructive signal delivered (or child already exited waiting to be reaped):
-                // let poll() drain remaining output and report the real exit outcome.
-                pm.procs.push(move proc)
-                return .None
+            if !(signal is .Kill) {
+                let delivery = deliver_signal(proc.pid, signal_number(signal))
+                if !(delivery is .Failed) {
+                    // Non-destructive signal delivered (or child already exited waiting to be reaped):
+                    // let poll() drain remaining output and report the real exit outcome.
+                    pm.procs.push(move proc)
+                    return .None
+                }
             }
             let ch_opt = std.mem.take(mut proc.child)
             match move ch_opt {

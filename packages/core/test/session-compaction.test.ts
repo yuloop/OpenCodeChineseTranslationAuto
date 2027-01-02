@@ -402,6 +402,7 @@ it.effect("auto compaction estimates current content against the buffered prompt
         ],
         execute: () => Effect.die("unused"),
       },
+      attachmentPaths: undefined,
     })
     // An automatic compaction that is not due is skipped.
     const due = (context: SessionContext.Loaded, estimate?: SessionCompaction.Estimate) =>
@@ -460,7 +461,7 @@ it.effect("auto compaction estimates current content against the buffered prompt
       type: "tool",
       id: "call_read",
       name: "read",
-      state: { status: "completed", input: {}, content: [{ type: "text", text: "x".repeat(4_000) }] },
+      state: { status: "completed", input: {}, content: [{ type: "text", text: "x".repeat(3_500) }] },
       time: { created: DateTime.makeUnsafe(0), ran: DateTime.makeUnsafe(0) },
     })
     const grown = { ...input(89_000, contextLimited), messages: [{ ...assistant, content: [tool] }] }
@@ -472,17 +473,17 @@ it.effect("auto compaction estimates current content against the buffered prompt
 
     const interrupted = { ...assistant, id: SessionMessage.ID.create(), tokens: undefined }
     expect(SessionCompaction.estimateContext({ ...grown, messages: [...grown.messages, interrupted] })).toBe(90_001)
-    // Without provider usage, include 20 tokens for the system prompt, instructions, and tool definition.
-    expect(SessionCompaction.estimateContext({ ...grown, messages: [interrupted] })).toBe(21)
+    // Without provider usage, include 23 tokens for the system prompt, instructions, and tool definition.
+    expect(SessionCompaction.estimateContext({ ...grown, messages: [interrupted] })).toBe(24)
     // Another provider's usage is not trusted either.
     const foreign = { ...assistant, model: { ...assistant.model, providerID: Provider.ID.make("other") } }
-    expect(SessionCompaction.estimateContext({ ...grown, messages: [foreign] })).toBe(21)
+    expect(SessionCompaction.estimateContext({ ...grown, messages: [foreign] })).toBe(24)
     expect(
       SessionCompaction.estimateContext({
         ...grown,
         messages: [{ ...interrupted, tokens: input(0, contextLimited).messages[0].tokens }],
       }),
-    ).toBe(21)
+    ).toBe(24)
 
     const pdf = Buffer.from(`%PDF-1.4\n${"a".repeat(74_984)}\n%%EOF\n`).toString("base64")
     const media = [
@@ -506,16 +507,16 @@ it.effect("auto compaction estimates current content against the buffered prompt
     })
     expect(SessionCompaction.estimateContext({ ...grown, messages: [...messages, user] })).toBe(96_000)
     for (const [modalities, tokens, fallback] of [
-      [["text", "image"], 92_040, 1_520],
-      [["text", "pdf"], 93_042, 2_021],
-      [["text"], 89_082, 41],
+      [["text", "image"], 92_046, 1_523],
+      [["text", "pdf"], 93_048, 2_024],
+      [["text"], 89_094, 47],
     ] as const) {
       const selected = {
         ...grown,
         model: { ...grown.model, capabilities: { ...grown.model.capabilities, input: modalities } },
       }
       expect(SessionCompaction.estimateContext({ ...selected, messages: [...messages, user] })).toBe(tokens)
-      expect(SessionCompaction.estimateContext({ ...selected, messages: [user] })).toBe(fallback + 20)
+      expect(SessionCompaction.estimateContext({ ...selected, messages: [user] })).toBe(fallback + 23)
     }
 
     // On a model that takes them, audio and video count by their size, a video at least as much as an image.
@@ -543,7 +544,7 @@ it.effect("auto compaction estimates current content against the buffered prompt
         ],
         time: { created: 0 },
       })
-      expect(SessionCompaction.estimateContext({ ...gemini, messages: [clip] })).toBe(tokens + 20)
+      expect(SessionCompaction.estimateContext({ ...gemini, messages: [clip] })).toBe(tokens + 26)
     }
 
     const checkpoint = Schema.decodeUnknownSync(SessionMessage.CompactionCompleted)({
@@ -594,6 +595,7 @@ const loaded = (session: Session.Info, messages: readonly SessionMessage.Info[])
   agent: { id: Agent.defaultID, info: Agent.Info.default(Agent.defaultID) },
   initial: [{ key: Instructions.Key.make("test/session"), text: "Session instructions" }],
   tools: { definitions: [], execute: () => Effect.die("Compaction must not execute tools") },
+  attachmentPaths: undefined,
 })
 
 /** Opens the compaction's message as the runner does when it delivers `/compact`, then compacts. */
@@ -830,7 +832,7 @@ it.effect("summary compaction past the ceiling keeps the conversation unchanged 
       SessionMessage.User.make({
         id: SessionMessage.ID.create(),
         type: "user",
-        text: `${label} ${"x".repeat(364_000)}`,
+        text: `${label} ${"x".repeat(318_500)}`,
         time: { created: DateTime.makeUnsafe(0) },
       }),
     )
@@ -854,8 +856,8 @@ it.effect(
       // About 190k estimated tokens in total, past the 184k left for the summary. The 160k before the retained
       // 30k latest exchange fits the 170k ceiling.
       const messages = [
-        ["older", 640_000],
-        ["latest", 120_000],
+        ["older", 560_000],
+        ["latest", 105_000],
       ].map(([label, size]) =>
         SessionMessage.User.make({
           id: SessionMessage.ID.create(),
@@ -974,7 +976,7 @@ it.effect("compaction keeps the output limit for a request that fits its target"
       SessionMessage.User.make({
         id: SessionMessage.ID.create(),
         type: "user",
-        text: "x".repeat(640_000),
+        text: "x".repeat(560_000),
         time: { created: DateTime.makeUnsafe(0) },
       }),
     ]
@@ -1213,6 +1215,7 @@ const summaryInput = summaryCeiling * 0.9 // Past precompute's trigger, below th
 const tokenText = (tokens: number) => "text".repeat(Math.ceil(tokens / Token.estimate("text")))
 const oldReasoning = (input = summaryInput) => ({
   ...measured("Earlier answer", input),
+  finish: "stop" as const,
   content: [{ type: "reasoning" as const, text: tokenText(summaryWindow * 3) }],
 })
 const summaryFixture = Effect.fnUntraced(function* (messages: readonly SessionMessage.Info[]) {
@@ -1302,8 +1305,8 @@ it.effect("summary measured recovery shrinks from the rejected measured size", (
       }),
     )
     expect(yield* fixture.run()).toEqual({ status: "completed" })
-    // The retained exchange fits the 85% and 70% targets; 50% of the measured input forces truncation.
-    expect(requests).toHaveLength(4)
+    // The retained exchange fits 85% of the measured input; the next retry aims below the rejected flattened text.
+    expect(requests).toHaveLength(3)
     expect(JSON.stringify(requests.at(-1)?.messages)).toContain("characters omitted")
   }),
 )

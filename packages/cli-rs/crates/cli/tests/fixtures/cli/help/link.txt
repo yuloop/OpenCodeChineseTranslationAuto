@@ -1,8 +1,14 @@
 [1mDESCRIPTION[0m
-  Manage paired devices
+  Link a device or manage linked devices
 
 [1mUSAGE[0m
-  [36mopencode device <subcommand> [flags][0m
+  [36mopencode link <subcommand> [flags][0m
+
+[1mFLAGS[0m
+  [32m--name[0m [2mstring[0m    Add a worker device with this name and print only its one-time code
+  [32m--url[0m [2mstring[0m     Use an external HTTP(S) server URL in pairing URLs
+  [32m--remote[0m         Link through the OpenTunnel remote address, enabling remote access if needed (exposes the server to the internet)
+  [32m--yes[0m, [32m-y[0m        Accept exposing the server to the internet when --remote enables remote access for the first time (required without an interactive terminal)
 
 [1mGLOBAL FLAGS[0m
   [32m--help[0m, [32m-h[0m                                                          Show help information
@@ -15,7 +21,5 @@
   [32m--server[0m [2mstring[0m                                                     Connect to a server URL instead of the background service
 
 [1mSUBCOMMANDS[0m
-  [36madd[0m       Add a worker device and print a four-word pairing code
-  [36mlist[0m      List paired devices
-  [36mremove[0m    Remove a paired device
-  [36mupdate[0m    Update a worker device
+  [36mlist[0m      List linked devices
+  [36mremove[0m    Remove a linked device
