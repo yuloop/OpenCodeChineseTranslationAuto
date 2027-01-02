@@ -14,9 +14,17 @@
     "cancel(\"Remote access was not enabled. To pair locally, run `opencode pair`.\")": "cancel(\"未启用远程访问。如需本地配对,请运行 `opencode pair`。\")",
     "log.info(\"Remote access was not enabled. To pair locally, run `opencode pair`.\")": "log.info(\"未启用远程访问。如需本地配对,请运行 `opencode pair`。\")",
     "new Error(\"Remote tunnel is not ready\")": "new Error(\"远程隧道尚未就绪\")",
-    "\"Timed out waiting for the remote tunnel; run `opencode pair --remote` again to retry.\"": "\"等待远程隧道超时;请再次运行 `opencode pair --remote` 重试。\"",
     "\"Behind an HTTP proxy, give the background service its address with `opencode service set env HTTPS_PROXY <url>` (and `NO_PROXY` for hosts to reach directly).\"": "\"如果位于 HTTP 代理之后,请通过 `opencode service set env HTTPS_PROXY <url>` 为后台服务设置代理地址(并用 `NO_PROXY` 指定可直接访问的主机)。\"",
     "`  Open a link to connect. Links work once and expire in ${Math.round(input.expiresIn / 60)} minutes.`": "`  打开链接进行连接。链接仅可使用一次，将在 ${Math.round(input.expiresIn / 60)} 分钟后过期。`",
-    "\"Traffic is end-to-end encrypted, and access is limited to paired devices and your server password.\"": "\"流量端到端加密，访问仅限已配对的设备和你的服务器密码。\""
+    "\"Traffic is end-to-end encrypted, and access is limited to paired devices and your server password.\"": "\"流量端到端加密，访问仅限已配对的设备和你的服务器密码。\"",
+    "\"Timed out waiting for the remote tunnel; run `opencode link --remote` again to retry.\"": "\"等待远程隧道超时;请再次运行 `opencode pair --remote` 重试\"",
+    "opencode-link join": "opencode-link 加入",
+    "--name cannot be combined with --remote": "--name 不能与 --remote 一起使用",
+    "--name cannot be combined with --url": "--name 不能与 --url 组合使用",
+    "--remote cannot be combined with --server": "--remote 不能与 --server 组合使用",
+    "To pair without enabling remote access, run `opencode link` without the --remote flag.": "要进行配对而不启用远程访问，请在不使用 --remote 标志的情况下运行“opencode link”。",
+    "opencode link": "opencode 链接",
+    "Remote access was not enabled. Run `opencode link` to pair without it.": "未启用远程访问。运行“opencode link”即可在没有远程访问的情况下配对。",
+    "opencode link --remote": "opencode 链接 --remote"
   }
 }
